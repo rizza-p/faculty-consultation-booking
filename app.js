@@ -1,112 +1,136 @@
+// The Express app. It does NOT start the server (server.js does), so tests can import it.
 require("dotenv").config();
+const path = require("node:path");
 const express = require("express");
 const session = require("express-session");
-const MySQLStore = require("express-mysql-session")(session);
-const flash = require("connect-flash");
 const helmet = require("helmet");
-const path = require("path");
 const pool = require("./config/db");
+const time = require("./lib/time");
+const { DEPARTMENTS, MODES, STATUSES } = require("./lib/constants");
+const { pageLink } = require("./lib/paginate");
+const flash = require("./lib/flash");
+const csrf = require("./lib/csrf");
+const { attachUser, requireLogin, homeFor } = require("./middleware/auth");
 
-const authRoutes = require("./routes/auth");
-const bookingRoutes = require("./routes/bookings");
-const facultyRoutes = require("./routes/faculty");
-const adminRoutes = require("./routes/admin");
-const { requireLogin } = require("./middleware/auth");
+const isProd = process.env.NODE_ENV === "production";
+const isTest = process.env.NODE_ENV === "test";
+
+if (isProd && !process.env.SESSION_SECRET) {
+  throw new Error("SESSION_SECRET must be set when NODE_ENV=production.");
+}
+if (!isProd && !process.env.SESSION_SECRET && !isTest) {
+  console.warn("Warning: SESSION_SECRET is not set. Using a development-only secret.");
+}
 
 const app = express();
 
-async function initializeApplication() {
-  await pool.ensureDatabaseReady();
-  await pool.seedDemoAccounts();
+// On a host (Render, Railway, ...) the app sits behind a proxy that handles HTTPS.
+if (isProd || process.env.TRUST_PROXY === "true") app.set("trust proxy", 1);
 
-  const sessionStore = new MySQLStore({
-    host: process.env.DB_HOST || "localhost",
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || "root",
-    password: process.env.DB_PASSWORD || "",
-    database: process.env.DB_NAME || "faculty_consultation_booking",
-    createDatabaseTable: true
-  });
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
 
-  app.set("view engine", "ejs");
-  app.set("views", path.join(__dirname, "views"));
-  app.use(helmet({ contentSecurityPolicy: false }));
-  app.use(express.urlencoded({ extended: false, limit: "20kb" }));
-  app.use(express.static(path.join(__dirname, "public")));
-  app.use(session({
-    key: "fcbs.sid",
-    secret: process.env.SESSION_SECRET || "development-only-change-this-secret",
-    store: sessionStore,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 1000 * 60 * 60 * 4
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      "script-src": ["'self'"],
+      "style-src": ["'self'"],
+      "img-src": ["'self'", "data:"],
+      "form-action": ["'self'"],
+      // Plain http on localhost must not be upgraded to https.
+      "upgrade-insecure-requests": isProd ? [] : null
     }
-  }));
-  app.use(flash());
-  app.use((req, res, next) => {
-    res.locals.currentUser = req.session.user || null;
-    res.locals.successMessages = req.flash("success");
-    res.locals.errorMessages = req.flash("error");
-    next();
+  },
+  hsts: isProd
+}));
+app.use(express.urlencoded({ extended: false, limit: "20kb" }));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: isProd ? "7d" : 0 }));
+
+// Health check for the host and for smoke tests. No session, no login needed.
+app.get("/health", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ status: "ok" });
+  } catch (err) {
+    res.status(503).json({ status: "error" });
+  }
+});
+
+// Sessions are kept in MySQL, so users stay logged in after a restart or a new deploy.
+// Tests use the default memory store.
+let store;
+if (!isTest) {
+  const MySQLStore = require("express-mysql-session")(session);
+  const s = pool.settings;
+  store = new MySQLStore({
+    host: s.host, port: s.port, user: s.user, password: s.password, database: s.database,
+    ssl: s.ssl, createDatabaseTable: true, clearExpired: true,
+    expiration: 4 * 60 * 60 * 1000, checkExpirationInterval: 15 * 60 * 1000
   });
-
-  app.get("/", (req, res) => {
-    if (!req.session.user) return res.redirect("/login");
-    if (req.session.user.role === "student") return res.redirect("/bookings");
-    if (req.session.user.role === "faculty") return res.redirect("/faculty");
-    return res.redirect("/admin");
-  });
-
-  app.use(authRoutes);
-  app.use("/bookings", bookingRoutes);
-  app.use("/faculty", facultyRoutes);
-  app.use("/admin", adminRoutes);
-
-  app.get("/dashboard", requireLogin, (req, res) => {
-    const role = req.session.user.role;
-    res.redirect(role === "student" ? "/bookings" : role === "faculty" ? "/faculty" : "/admin");
-  });
-
-  app.use((req, res) => res.status(404).render("error", {
-    title: "Page not found",
-    message: "The page you requested does not exist."
-  }));
-
-  app.use((err, req, res, next) => {
-    console.error(err);
-    res.status(500).render("error", {
-      title: "Something went wrong",
-      message: "The request could not be completed. Please try again."
-    });
-  });
-
-  const requestedPort = Number(process.env.PORT || 3000);
-
-  const startServer = (port) => {
-    const server = app.listen(port, () => {
-      console.log(`Server running on http://localhost:${port}`);
-    });
-
-    server.on("error", (error) => {
-      if (error.code === "EADDRINUSE") {
-        const fallbackPort = port + 1;
-        console.warn(`Port ${port} is unavailable. Trying port ${fallbackPort} instead.`);
-        startServer(fallbackPort);
-        return;
-      }
-
-      throw error;
-    });
-  };
-
-  startServer(requestedPort);
 }
 
-initializeApplication().catch((error) => {
-  console.error("Application initialization failed:", error);
-  process.exit(1);
+const cookieSecure = process.env.COOKIE_SECURE
+  ? process.env.COOKIE_SECURE === "true"
+  : isProd;
+
+app.use(session({
+  store,
+  name: "fcbs.sid",
+  secret: process.env.SESSION_SECRET || "development-only-change-this-secret",
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: "lax", secure: cookieSecure, maxAge: 4 * 60 * 60 * 1000 }
+}));
+
+app.use(flash);
+app.use(attachUser);
+
+// Values every page can use (set before csrf so its error page can render).
+app.use((req, res, next) => {
+  Object.assign(res.locals, {
+    appName: "Faculty Consultation Booking",
+    currentPath: req.path,
+    fullPath: req.originalUrl,
+    fmtDateTime: time.fmtDateTime, fmtDate: time.fmtDate, fmtTime: time.fmtTime, fmtRange: time.fmtRange,
+    toInputValue: time.toInputValue,
+    minNow: time.toInputValue(time.nowDb()),
+    isFuture: (value) => time.parseLocal(value) > time.nowMs(),
+    MODES, STATUSES, DEPARTMENTS, pageLink,
+    statusLabel: (s) => ({ pending: "Pending", approved: "Approved", rejected: "Declined", cancelled: "Cancelled", completed: "Completed" }[s] || s)
+  });
+  next();
 });
+
+app.use(csrf);
+
+app.get("/", (req, res) => {
+  if (req.user) return res.redirect(homeFor(req.user.role));
+  res.render("home", { title: "Book faculty consultations online" });
+});
+
+app.use(require("./routes/auth"));
+app.use("/student", require("./routes/student"));
+app.use("/bookings", require("./routes/bookings"));
+app.use("/faculty", require("./routes/faculty"));
+app.use("/admin", require("./routes/admin"));
+app.use("/profile", require("./routes/profile"));
+app.use("/notifications", require("./routes/notifications"));
+
+app.get("/dashboard", requireLogin, (req, res) => res.redirect(homeFor(req.user.role)));
+
+app.use((req, res) => {
+  res.status(404).render("error", { title: "Page not found", message: "The page you requested does not exist." });
+});
+
+// Errors are logged on the server. The user only sees a friendly message (no stack, no paths).
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return next(err);
+  res.status(500).render("error", {
+    title: "Something went wrong",
+    message: "The request could not be completed. Please try again in a moment."
+  });
+});
+
+module.exports = app;
