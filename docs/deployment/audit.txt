@@ -1,39 +1,99 @@
-== git log secret scan (patterns: SESSION_SECRET=, password=, DB_PASSWORD=, local-dev-pass)
-no matches
+DEPLOYMENT AUDIT — Faculty Consultation Booking System (Group 6, ARF)
+Date: 2026-12-16
+Run by: Rizza Pabelonia
+Computer: Windows, PowerShell, Node.js v22.19.0
 
-== tracked .env files
-.env.example
-.env.test.example
+==================================================
+1. PORTABILITY CHECK
+==================================================
+Search in VS Code (Ctrl+Shift+F):
+- "localhost:3000" -> found only in README.md (setup instructions for readers).
+  In the code, the port comes from process.env.PORT. 3000 is used only if PORT is not set.
+- "C:\\" -> no results (no absolute paths on one computer).
+Result: PASS
 
-== npm audit --audit-level=high
+==================================================
+2. SECRET SCAN OF THE GIT HISTORY
+==================================================
+Command:
+  git log -p --all | Select-String -Pattern "password|secret" | Select-Object -First 20
 
-tinypool  <=2.1.1
-Severity: critical
-Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution - https://github.com/advisories/GHSA-5gmw-xhrv-c9v3
-Tinypool: Prototype Pollution Gadget to RCE in run() options - https://github.com/advisories/GHSA-85c8-ppgw-ccpr
-fix available via `npm audit fix --force`
-Will install vitest@5.1.2, which is a breaking change
-node_modules/tinypool
+Result: no real secret values found. The matches are:
+- code that reads settings from outside (process.env.SESSION_SECRET, process.env.DB_PASSWORD)
+- a development-only fallback text ("development-only-change-this-secret"); the new code
+  refuses to start in production without a real SESSION_SECRET
+- a comment showing the DATABASE_URL format
+- the column name password_hash
+- removed lines from the old seed.js with invented demo passwords for local demo accounts
+  (not real credentials). The new seed script refuses to run when NODE_ENV=production,
+  so these accounts never exist on the live site. The live admin is made with
+  npm run create-admin.
 
+Second scan for my real SESSION_SECRET value (value read from .env, not printed):
+  $s = (Select-String -Path .env -Pattern '^SESSION_SECRET=(.+)$').Matches.Groups[1].Value
+  git log -p --all | Select-String -SimpleMatch $s
+  $s.Length   -> 96 (the scan searched for the full 96-character secret)
+Result: no matches
 
+Database password: my local DB_PASSWORD is empty (XAMPP default), so there is no
+password value to search for. The command returned an error because there was nothing
+to match. This is expected.
 
-15 vulnerabilities (8 moderate, 4 high, 3 critical)
+Tracked environment files:
+  git ls-files | Select-String "\.env"
+Result: only .env.example and .env.test.example are tracked. .env and .env.test are not.
 
-To address all issues (including breaking changes), run:
-  npm audit fix --force
-exit: 0
+Note: git only searches commits that exist. This scan was run before the final commits
+of this lab; run it again after the last commit before submitting.
 
-== Result after fixing (production dependencies)
-Command: npm audit --omit=dev --audit-level=high
-Result : found 0 vulnerabilities
-Fix    : upgraded bcrypt to 6.x and forced one patched mysql2 (package.json "overrides"),
-         because express-mysql-session pulled in an old mysql2 with a high-severity issue.
-Note   : the full `npm audit` (with dev tools) still lists problems inside vitest/esbuild.
-         These tools run only on a developer computer (npm test) and are NOT installed on
-         the server by `npm ci --omit=dev`. Decision: accepted for the course; upgrade vitest
-         to the next major version after the term (breaking change, needs test re-run).
+Result: PASS
 
-== Clean install start check (npm ci --omit=dev && npm start, from a clean `git archive`)
-npm ci --omit=dev : found 0 vulnerabilities
-npm start (PORT=4010): "Server running on http://localhost:4010"
-GET /health -> 200, GET / -> 200, GET /login -> 200, GET /register -> 200
+==================================================
+3. PACKAGE AUDIT (production packages)
+==================================================
+Command:
+  npm audit --omit=dev --audit-level=high
+Result:
+  found 0 vulnerabilities
+Result: PASS
+
+Note: before the upgrade, production packages had high-severity warnings (mysql2 and
+tar through bcrypt). Fixed by updating bcrypt to version 6 and forcing one patched
+mysql2 version in package.json ("overrides").
+
+After "npm install" (which also installs the development tools), npm reported
+8 vulnerabilities (5 moderate, 1 high, 2 critical). Because the production audit
+above shows 0, all 8 are in development-only packages (the test tool vitest and the
+packages it uses). They are not installed on the server by "npm ci --omit=dev".
+Decision: accepted for this course; upgrade the test tool after the term, because it is a
+breaking change that needs the tests to be run again.
+
+==================================================
+4. CLEAN INSTALL AND START CHECK
+==================================================
+Command:
+  npm ci --omit=dev
+Result:
+  added 99 packages, and audited 100 packages in 10s
+  found 0 vulnerabilities
+
+Command:
+  npm start
+Result:
+  Server running on http://localhost:3000
+
+Note: the first attempts failed with "connect ECONNREFUSED 127.0.0.1:3306" because
+MySQL (XAMPP) was not running, and then "ETIMEDOUT" while MySQL was recovering and
+because of a leftover setting. I repaired the local MySQL and the check passed.
+These were setup problems on this computer, not code problems.
+
+After this check I ran "npm install" again to bring back the development tools, and
+"npm test" showed:
+  Test Files  3 passed (3)
+  Tests  152 passed (152)
+  Duration  16.21s
+
+==================================================
+SUMMARY
+==================================================
+Portability: PASS    Secret scan: PASS    Package audit: PASS    Clean start: PASS
