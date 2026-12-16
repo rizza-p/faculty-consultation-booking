@@ -1,0 +1,39 @@
+== git log secret scan (patterns: SESSION_SECRET=, password=, DB_PASSWORD=, local-dev-pass)
+no matches
+
+== tracked .env files
+.env.example
+.env.test.example
+
+== npm audit --audit-level=high
+
+tinypool  <=2.1.1
+Severity: critical
+Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution - https://github.com/advisories/GHSA-5gmw-xhrv-c9v3
+Tinypool: Prototype Pollution Gadget to RCE in run() options - https://github.com/advisories/GHSA-85c8-ppgw-ccpr
+fix available via `npm audit fix --force`
+Will install vitest@5.1.2, which is a breaking change
+node_modules/tinypool
+
+
+
+15 vulnerabilities (8 moderate, 4 high, 3 critical)
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+exit: 0
+
+== Result after fixing (production dependencies)
+Command: npm audit --omit=dev --audit-level=high
+Result : found 0 vulnerabilities
+Fix    : upgraded bcrypt to 6.x and forced one patched mysql2 (package.json "overrides"),
+         because express-mysql-session pulled in an old mysql2 with a high-severity issue.
+Note   : the full `npm audit` (with dev tools) still lists problems inside vitest/esbuild.
+         These tools run only on a developer computer (npm test) and are NOT installed on
+         the server by `npm ci --omit=dev`. Decision: accepted for the course; upgrade vitest
+         to the next major version after the term (breaking change, needs test re-run).
+
+== Clean install start check (npm ci --omit=dev && npm start, from a clean `git archive`)
+npm ci --omit=dev : found 0 vulnerabilities
+npm start (PORT=4010): "Server running on http://localhost:4010"
+GET /health -> 200, GET / -> 200, GET /login -> 200, GET /register -> 200
