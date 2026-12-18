@@ -1,3 +1,45 @@
-<%- include("../partials/header",{title:typeof title!=="undefined"?title:""}) %>
-<section><h1>faculty/request-detail</h1></section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div><p class="muted small"><a href="/faculty/requests">&larr; Requests</a></p><h1><%= booking.topic %></h1></div>
+  <%- include('../partials/status', { status: booking.status }) %>
+</div>
+<div class="cols">
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="facts">
+      <div><dt>Reference</dt><dd><%= booking.reference_no %></dd></div>
+      <div><dt>Student</dt><dd><%= booking.student_name %><br><span class="muted small"><%= booking.student_email %> &middot; <%= booking.student_department %></span></dd></div>
+      <div><dt>When</dt><dd><%= fmtDateTime(booking.starts_at) %> (<%= booking.duration_minutes %> minutes)</dd></div>
+      <div><dt>How</dt><dd><%= MODES[booking.mode] %></dd></div>
+      <% if (booking.notes) { %><div><dt>Student's notes</dt><dd class="pre"><%= booking.notes %></dd></div><% } %>
+      <% if (booking.faculty_response) { %><div><dt>Your note</dt><dd class="pre"><%= booking.faculty_response %></dd></div><% } %>
+      <% if (booking.rating) { %><div><dt>Student's rating</dt><dd><%= booking.rating %> / 5<% if (booking.feedback) { %><br><span class="pre"><%= booking.feedback %></span><% } %></dd></div><% } %>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Your answer</h2>
+    <% if (booking.status === 'pending') { %>
+      <form method="post" action="/faculty/requests/<%= booking.id %>/status" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="note">Note for the student (required when you decline)</label>
+        <textarea id="note" name="note" rows="3" maxlength="500" placeholder="Example: Please bring your draft."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="submit" name="status" value="approved">Approve</button>
+          <button class="btn btn-danger" type="submit" name="status" value="rejected">Decline</button>
+        </div>
+      </form>
+    <% } else if (booking.status === 'approved' && !isFuture(booking.starts_at)) { %>
+      <p class="muted">This consultation has happened. Mark it completed so the student can rate it.</p>
+      <form method="post" action="/faculty/requests/<%= booking.id %>/status">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="status" value="completed">
+        <button class="btn btn-primary" type="submit">Mark completed</button>
+      </form>
+    <% } else if (booking.status === 'approved') { %>
+      <p class="muted">Approved. You can mark it completed after the start time.</p>
+    <% } else { %>
+      <p class="muted">No actions are available for this request.</p>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

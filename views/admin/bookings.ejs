@@ -1,9 +1,29 @@
-﻿<%- include("../partials/header", { title: "All bookings" }) %>
-<section>
-  <h1>All bookings</h1>
-  <% const list = (typeof bookings !== "undefined" && bookings) || []; %>
-  <% list.forEach(b => { %>
-    <div><%= b.reference_no || "" %> <%= b.topic || "" %> <%= b.status || "" %></div>
-  <% }) %>
-</section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head"><h1>All bookings</h1>
+  <a class="btn btn-ghost" href="/admin/bookings/export.csv?<%= new URLSearchParams(Object.fromEntries(Object.entries({ status: f.status, q: f.q, from: f.from, to: f.to }).filter(function (e) { return e[1]; }))).toString() %>">Export this list (CSV)</a></div>
+
+<form class="filters" method="get" action="/admin/bookings" role="search">
+  <label class="sr-only" for="q">Search</label>
+  <input id="q" name="q" type="search" placeholder="Search student, instructor, topic, reference" value="<%= f.q %>" maxlength="60">
+  <label class="sr-only" for="status">Status</label>
+  <select id="status" name="status"><option value="">All statuses</option>
+    <% STATUSES.forEach(function (s) { %><option value="<%= s %>"<%= f.status === s ? ' selected' : '' %>><%= statusLabel(s) %></option><% }) %></select>
+  <label for="from" class="inline-label">From</label><input id="from" name="from" type="date" value="<%= f.from %>">
+  <label for="to" class="inline-label">To</label><input id="to" name="to" type="date" value="<%= f.to %>">
+  <button class="btn btn-primary" type="submit">Filter</button>
+  <% if (f.q || f.status || f.from || f.to) { %><a class="btn btn-ghost" href="/admin/bookings">Clear</a><% } %>
+</form>
+
+<% if (!bookings.length) { %>
+  <div class="empty card"><h2>No bookings found</h2><p class="muted">Bookings appear here after students send requests.</p></div>
+<% } else { %>
+  <div class="table-wrap card"><table>
+    <thead><tr><th>Reference</th><th>Student</th><th>Instructor</th><th>Topic</th><th>When</th><th>Status</th></tr></thead>
+    <tbody><% bookings.forEach(function (b) { %>
+      <tr><td data-label="Reference"><%= b.reference_no %></td><td data-label="Student"><%= b.student_name %></td><td data-label="Instructor"><%= b.faculty_name %></td>
+        <td data-label="Topic"><%= b.topic %></td><td data-label="When"><%= fmtDateTime(b.starts_at) %><br><span class="muted small"><%= b.duration_minutes %> min</span></td>
+        <td data-label="Status"><%- include('../partials/status', { status: b.status }) %></td></tr>
+    <% }) %></tbody></table></div>
+  <%- include('../partials/pagination', { pg: pg, query: query }) %>
+<% } %>
+<%- include('../partials/footer') %>

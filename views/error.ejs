@@ -1,8 +1,7 @@
-<%- include("partials/header", { title }) %>
-<section class="panel narrow">
-  <p class="eyebrow">REQUEST NOTICE</p>
+<%- include('partials/header') %>
+<section class="auth-card center">
   <h1><%= title %></h1>
-  <p><%= message %></p>
-  <a class="button primary" href="/">Return to dashboard</a>
+  <p class="muted"><%= message %></p>
+  <p><a class="btn btn-primary" href="/">Go to the home page</a></p>
 </section>
-<%- include("partials/footer") %>
+<%- include('partials/footer') %>

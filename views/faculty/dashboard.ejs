@@ -1,3 +1,41 @@
-﻿<%- include("../partials/header", { title: "Faculty dashboard" }) %>
-<section><h1>Faculty dashboard</h1></section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div><h1>Hello, <%= currentUser.fullName %></h1><p class="muted">Your consultation overview.</p></div>
+  <a class="btn btn-primary" href="/faculty/availability">Add open times</a>
+</div>
+
+<div class="stats">
+  <a class="stat" href="/faculty/requests?status=pending"><span class="stat-n"><%= stats.pending %></span><span>Waiting for your answer</span></a>
+  <a class="stat" href="/faculty/requests?status=approved"><span class="stat-n"><%= stats.approved %></span><span>Approved</span></a>
+  <a class="stat" href="/faculty/requests?status=completed"><span class="stat-n"><%= stats.completed %></span><span>Completed</span></a>
+  <div class="stat"><span class="stat-n"><%= rating.n ? rating.avg : '-' %></span><span>Average rating<%= rating.n ? ' (' + rating.n + ')' : '' %></span></div>
+</div>
+
+<% if (openSlots === 0) { %>
+  <div class="alert alert-info">You have no open times. Students cannot book you until you <a href="/faculty/availability">publish your availability</a>.</div>
+<% } %>
+<% if (overdue > 0) { %>
+  <div class="alert alert-info"><%= overdue %> approved consultation<%= overdue > 1 ? 's have' : ' has' %> already happened. <a href="/faculty/requests?status=approved">Mark <%= overdue > 1 ? 'them' : 'it' %> completed</a>.</div>
+<% } %>
+
+<div class="cols">
+  <section class="card">
+    <div class="card-head"><h2>Needs your answer</h2><a href="/faculty/requests?status=pending">See all</a></div>
+    <% if (!pending.length) { %><p class="muted">No pending requests.</p><% } else { %>
+      <ul class="list"><% pending.forEach(function (b) { %>
+        <li><a href="/faculty/requests/<%= b.id %>"><strong><%= b.topic %></strong></a>
+          <span class="muted"><%= b.student_name %> &middot; <%= fmtDateTime(b.starts_at) %> &middot; <%= b.duration_minutes %> min</span></li>
+      <% }) %></ul>
+    <% } %>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Upcoming consultations</h2><a href="/faculty/requests?status=approved">See all</a></div>
+    <% if (!upcoming.length) { %><p class="muted">No approved consultations coming up.</p><% } else { %>
+      <ul class="list"><% upcoming.forEach(function (b) { %>
+        <li><a href="/faculty/requests/<%= b.id %>"><strong><%= b.topic %></strong></a>
+          <span class="muted"><%= b.student_name %> &middot; <%= fmtDateTime(b.starts_at) %> &middot; <%= MODES[b.mode] %></span></li>
+      <% }) %></ul>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

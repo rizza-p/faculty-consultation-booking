@@ -1,3 +1,48 @@
-<%- include("../partials/header",{title:typeof title!=="undefined"?title:""}) %>
-<section><h1>faculty/availability</h1></section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head"><div><h1>My availability</h1><p class="muted">Students can only book times inside the open hours you publish here.</p></div></div>
+<%- include('../partials/errors') %>
+
+<div class="cols">
+  <section class="card">
+    <h2>Add open times</h2>
+    <form method="post" action="/faculty/availability" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="starts_at">From</label>
+      <input id="starts_at" name="starts_at" type="datetime-local" required min="<%= minNow %>" value="<%= form.starts_at || '' %>">
+      <label for="ends_at">To</label>
+      <input id="ends_at" name="ends_at" type="datetime-local" required min="<%= minNow %>" value="<%= form.ends_at || '' %>">
+      <label for="location">Room or place (optional)</label>
+      <input id="location" name="location" maxlength="120" value="<%= form.location || '' %>" placeholder="<%= currentUser.officeLocation || 'Example: CCS Faculty Room' %>">
+      <label for="repeat_weeks">Repeat every week for</label>
+      <select id="repeat_weeks" name="repeat_weeks">
+        <% [1,2,3,4,5,6,7,8].forEach(function (n) { %><option value="<%= n %>"<%= Number(form.repeat_weeks) === n ? ' selected' : '' %>><%= n === 1 ? 'Just this day' : n + ' weeks' %></option><% }) %>
+      </select>
+      <button class="btn btn-primary" type="submit">Publish</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Your published times</h2>
+    <% if (!slots.length) { %><p class="muted">You have not published any time yet.</p><% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Booked</th><th>State</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            <% slots.forEach(function (s) { %>
+              <tr>
+                <td data-label="When"><%= fmtRange(s.starts_at, s.ends_at) %><% if (s.location) { %><br><span class="muted small"><%= s.location %></span><% } %></td>
+                <td data-label="Booked"><%= s.booked %></td>
+                <td data-label="State"><span class="pill <%= s.active ? 'pill-approved' : 'pill-cancelled' %>"><span class="pill-dot" aria-hidden="true"></span><%= s.active ? 'Open' : 'Off' %></span></td>
+                <td class="actions">
+                  <form method="post" action="/faculty/availability/<%= s.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit"><%= s.active ? 'Turn off' : 'Turn on' %></button></form>
+                  <form method="post" action="/faculty/availability/<%= s.id %>/delete" data-confirm="Delete this open time?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-danger btn-sm" type="submit">Delete</button></form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

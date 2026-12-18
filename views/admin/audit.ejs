@@ -1,9 +1,12 @@
-﻿<%- include("../partials/header", { title: "Audit log" }) %>
-<section>
-  <h1>Audit log</h1>
-  <% const list = (typeof logs !== "undefined" && logs) || []; %>
-  <% list.forEach(item => { %>
-    <div><%= (item.action || "").replace(/_/g, " ") %> <%= item.details || "" %></div>
-  <% }) %>
-</section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head"><div><h1>Audit log</h1><p class="muted">Who did what, and when. Passwords are never recorded.</p></div></div>
+<% if (!logs.length) { %><div class="empty card"><h2>No activity yet</h2></div><% } else { %>
+  <div class="table-wrap card"><table>
+    <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th><th>IP</th></tr></thead>
+    <tbody><% logs.forEach(function (l) { %>
+      <tr><td data-label="When"><%= fmtDateTime(l.created_at) %></td><td data-label="Who"><%= l.actor_email || 'system' %></td>
+        <td data-label="Action"><%= l.action.replace(/_/g, ' ') %></td><td data-label="Details"><%= l.details || '' %></td><td data-label="IP"><%= l.ip || '' %></td></tr>
+    <% }) %></tbody></table></div>
+  <%- include('../partials/pagination', { pg: pg, query: query }) %>
+<% } %>
+<%- include('../partials/footer') %>

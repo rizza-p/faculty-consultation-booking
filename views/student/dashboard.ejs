@@ -1,3 +1,56 @@
-<%- include("../partials/header",{title:typeof title!=="undefined"?title:""}) %>
-<section><h1>student/dashboard</h1></section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div><h1>Hello, <%= currentUser.fullName.split(' ')[0] %></h1><p class="muted">Here is what is happening with your consultations.</p></div>
+  <a class="btn btn-primary" href="/bookings/new">Book a consultation</a>
+</div>
+
+<div class="stats">
+  <a class="stat" href="/bookings?status=pending"><span class="stat-n"><%= stats.pending %></span><span>Waiting for answer</span></a>
+  <a class="stat" href="/bookings?status=approved"><span class="stat-n"><%= stats.approved %></span><span>Approved</span></a>
+  <a class="stat" href="/bookings?status=completed"><span class="stat-n"><%= stats.completed %></span><span>Completed</span></a>
+  <a class="stat" href="/bookings?status=rejected"><span class="stat-n"><%= stats.rejected + stats.cancelled %></span><span>Declined or cancelled</span></a>
+</div>
+
+<% if (toRate > 0) { %>
+  <div class="alert alert-info"><strong><%= toRate %></strong> completed consultation<%= toRate > 1 ? 's are' : ' is' %> waiting for your rating. <a href="/bookings?status=completed">Rate now</a></div>
+<% } %>
+
+<div class="cols">
+  <section class="card">
+    <h2>Next approved consultations</h2>
+    <% if (!upcoming.length) { %>
+      <p class="muted">Nothing approved yet. <a href="/student/faculty">Find an instructor</a> and book a time.</p>
+    <% } else { %>
+      <ul class="list">
+        <% upcoming.forEach(function (b) { %>
+          <li><a href="/bookings/<%= b.id %>"><strong><%= b.topic %></strong></a>
+            <span class="muted"><%= b.faculty_name %> &middot; <%= fmtDateTime(b.starts_at) %> &middot; <%= b.duration_minutes %> min &middot; <%= MODES[b.mode] %></span></li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Waiting for an answer</h2>
+    <% if (!waiting.length) { %>
+      <p class="muted">No pending requests.</p>
+    <% } else { %>
+      <ul class="list">
+        <% waiting.forEach(function (b) { %>
+          <li><a href="/bookings/<%= b.id %>"><strong><%= b.topic %></strong></a>
+            <span class="muted"><%= b.faculty_name %> &middot; <%= fmtDateTime(b.starts_at) %></span></li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Latest notifications</h2><a href="/notifications">See all</a></div>
+  <% if (!notes.length) { %><p class="muted">No notifications yet.</p><% } else { %>
+    <ul class="list">
+      <% notes.forEach(function (n) { %><li class="<%= n.is_read ? '' : 'is-new' %>"><%= n.message %> <span class="muted small"><%= fmtDateTime(n.created_at) %></span></li><% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>
