@@ -61,13 +61,12 @@ app.get("/health", async (req, res) => {
 // Tests use the default memory store.
 let store;
 if (!isTest) {
-  const MySQLStore = require("express-mysql-session")(session);
-  const s = pool.settings;
+    const MySQLStore = require("express-mysql-session")(session);
+  // Reuse the app's own pool. The store ignores an "ssl" option, but this pool already has TLS.
   store = new MySQLStore({
-    host: s.host, port: s.port, user: s.user, password: s.password, database: s.database,
-    ssl: s.ssl, createDatabaseTable: true, clearExpired: true,
+    createDatabaseTable: true, clearExpired: true,
     expiration: 4 * 60 * 60 * 1000, checkExpirationInterval: 15 * 60 * 1000
-  });
+  }, pool.pool);
 }
 
 const cookieSecure = process.env.COOKIE_SECURE
