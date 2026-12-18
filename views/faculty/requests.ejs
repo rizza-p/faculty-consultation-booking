@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+<div class="page-head"><h1>Consultation requests</h1></div>
+
+<form class="filters" method="get" action="/faculty/requests" role="search">
+  <label class="sr-only" for="q">Search</label>
+  <input id="q" name="q" type="search" placeholder="Search student, topic, or reference" value="<%= q %>" maxlength="60">
+  <label class="sr-only" for="status">Status</label>
+  <select id="status" name="status">
+    <option value="">All statuses</option>
+    <% STATUSES.forEach(function (s) { %><option value="<%= s %>"<%= status === s ? ' selected' : '' %>><%= statusLabel(s) %></option><% }) %>
+  </select>
+  <button class="btn btn-primary" type="submit">Filter</button>
+  <% if (q || status) { %><a class="btn btn-ghost" href="/faculty/requests">Clear</a><% } %>
+</form>
+
+<% if (!bookings.length) { %>
+  <div class="empty card"><h2>No requests found</h2><p class="muted">When students book you, their requests show here.</p></div>
+<% } else { %>
+  <div class="table-wrap card">
+    <table>
+      <thead><tr><th>Reference</th><th>Student</th><th>Topic</th><th>When</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        <% bookings.forEach(function (b) { %>
+          <tr>
+            <td data-label="Reference"><%= b.reference_no %></td>
+            <td data-label="Student"><%= b.student_name %></td>
+            <td data-label="Topic"><%= b.topic %></td>
+            <td data-label="When"><%= fmtDateTime(b.starts_at) %><br><span class="muted small"><%= b.duration_minutes %> min &middot; <%= MODES[b.mode] %></span></td>
+            <td data-label="Status"><%- include('../partials/status', { status: b.status }) %></td>
+            <td><a class="btn btn-ghost btn-sm" href="/faculty/requests/<%= b.id %>"><%= b.status === 'pending' ? 'Answer' : 'Open' %></a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, query: query }) %>
+<% } %>
+<%- include('../partials/footer') %>

@@ -1,0 +1,62 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div><p class="muted small"><a href="/bookings">&larr; My consultations</a></p><h1><%= booking.topic %></h1></div>
+  <%- include('../partials/status', { status: booking.status }) %>
+</div>
+<%- include('../partials/errors') %>
+
+<div class="cols">
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="facts">
+      <div><dt>Reference</dt><dd><%= booking.reference_no %></dd></div>
+      <div><dt>Instructor</dt><dd><%= booking.faculty_name %><br><span class="muted small"><%= booking.faculty_email %></span></dd></div>
+      <div><dt>When</dt><dd><%= fmtDateTime(booking.starts_at) %> (<%= booking.duration_minutes %> minutes)</dd></div>
+      <div><dt>How</dt><dd><%= MODES[booking.mode] %><% if (booking.mode === 'face_to_face' && booking.office_location) { %> &middot; <%= booking.office_location %><% } %></dd></div>
+      <% if (booking.notes) { %><div><dt>Your notes</dt><dd class="pre"><%= booking.notes %></dd></div><% } %>
+      <% if (booking.faculty_response) { %><div><dt>Instructor's note</dt><dd class="pre"><%= booking.faculty_response %></dd></div><% } %>
+      <% if (booking.rating) { %><div><dt>Your rating</dt><dd><%= booking.rating %> / 5<% if (booking.feedback) { %><br><span class="pre"><%= booking.feedback %></span><% } %></dd></div><% } %>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>What you can do</h2>
+    <% const open = (booking.status === 'pending' || booking.status === 'approved') && isFuture(booking.starts_at); %>
+    <% if (open) { %>
+      <details class="fold">
+        <summary class="btn btn-ghost">Reschedule</summary>
+        <form method="post" action="/bookings/<%= booking.id %>/reschedule" class="form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label for="starts_at">New date and time</label>
+          <input id="starts_at" name="starts_at" type="datetime-local" required min="<%= minNow %>" value="<%= toInputValue(booking.starts_at) %>">
+          <label for="duration_minutes">Length</label>
+          <select id="duration_minutes" name="duration_minutes">
+            <% [15,30,45,60,75,90,105,120].forEach(function (m) { %><option value="<%= m %>"<%= booking.duration_minutes === m ? ' selected' : '' %>><%= m %> minutes</option><% }) %>
+          </select>
+          <p class="hint">The request goes back to the instructor for approval.</p>
+          <button class="btn btn-primary" type="submit">Send new time</button>
+        </form>
+      </details>
+      <form method="post" action="/bookings/<%= booking.id %>/cancel" data-confirm="Cancel this consultation?">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-danger" type="submit">Cancel consultation</button>
+      </form>
+    <% } else if (booking.status === 'completed' && !booking.rating) { %>
+      <form method="post" action="/bookings/<%= booking.id %>/feedback" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="rating">How was it?</label>
+        <select id="rating" name="rating" required>
+          <option value="">Choose a rating</option>
+          <option value="5">5 - Very helpful</option><option value="4">4 - Helpful</option><option value="3">3 - Okay</option>
+          <option value="2">2 - Not very helpful</option><option value="1">1 - Not helpful</option>
+        </select>
+        <label for="feedback">Comment (optional)</label>
+        <textarea id="feedback" name="feedback" rows="3" maxlength="500"></textarea>
+        <button class="btn btn-primary" type="submit">Send feedback</button>
+      </form>
+    <% } else { %>
+      <p class="muted">No actions are available for this consultation.</p>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

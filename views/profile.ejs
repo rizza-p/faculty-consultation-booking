@@ -1,0 +1,30 @@
+<%- include('partials/header') %>
+<div class="page-head"><h1>My profile</h1></div>
+<section class="card narrow">
+  <%- include('partials/errors') %>
+  <dl class="facts">
+    <div><dt>Email</dt><dd><%= currentUser.email %></dd></div>
+    <div><dt>Role</dt><dd><%= { student: 'Student', faculty: 'Instructor', admin: 'Administrator' }[currentUser.role] %></dd></div>
+  </dl>
+  <form method="post" action="/profile" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="fullName">Full name</label>
+    <input id="fullName" name="fullName" required minlength="2" maxlength="120" value="<%= form.fullName !== undefined ? form.fullName : currentUser.fullName %>">
+    <% if (currentUser.role !== 'admin') { %>
+      <label for="department">College</label>
+      <select id="department" name="department" required>
+        <% departments.forEach(function (d) { const cur = form.department !== undefined ? form.department : currentUser.department; %>
+          <option value="<%= d %>"<%= cur === d ? ' selected' : '' %>><%= d %></option>
+        <% }) %>
+      </select>
+      <% if (currentUser.role === 'student') { %><p class="hint">Your college decides which instructors you can book.</p><% } %>
+    <% } %>
+    <% if (currentUser.role === 'faculty') { %>
+      <label for="officeLocation">Office or room</label>
+      <input id="officeLocation" name="officeLocation" maxlength="120" value="<%= form.officeLocation !== undefined ? form.officeLocation : (currentUser.officeLocation || '') %>" placeholder="Example: CCS Faculty Room">
+    <% } %>
+    <button class="btn btn-primary" type="submit">Save profile</button>
+  </form>
+  <p><a href="/profile/password">Change my password</a></p>
+</section>
+<%- include('partials/footer') %>

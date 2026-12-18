@@ -1,4 +1,10 @@
-</main>
-<footer class="footer">Faculty Consultation Booking · Academic project prototype</footer>
+      </main>
+<% if (currentUser) { %>
+      <footer class="foot">Faculty Consultation Booking System &middot; Group 6 &middot; Camarines Sur Polytechnic Colleges</footer>
+    </div>
+  </div>
+<% } else { %>
+  <footer class="foot foot-public">Faculty Consultation Booking System &middot; Group 6 &middot; Camarines Sur Polytechnic Colleges</footer>
+<% } %>
 </body>
 </html>

@@ -1,0 +1,35 @@
+<%- include('../partials/header') %>
+<div class="page-head"><h1>Reports</h1><a class="btn btn-ghost" href="/admin/bookings/export.csv">Export all bookings (CSV)</a></div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-n"><%= total %></span><span>Total bookings</span></div>
+  <div class="stat"><span class="stat-n"><%= stats.completed %></span><span>Completed</span></div>
+  <div class="stat"><span class="stat-n"><%= total ? Math.round((stats.cancelled + stats.rejected) * 100 / total) : 0 %>%</span><span>Declined or cancelled</span></div>
+  <div class="stat"><span class="stat-n"><%= ratings.n ? ratings.avg : '-' %></span><span>Average rating<%= ratings.n ? ' (' + ratings.n + ')' : '' %></span></div>
+</div>
+
+<div class="cols">
+  <section class="card"><h2>Bookings per college</h2>
+    <% if (!byDept.length) { %><p class="muted">No data yet.</p><% } else { %>
+      <div class="table-wrap"><table><thead><tr><th>College</th><th>Total</th><th>Completed</th></tr></thead>
+      <tbody><% byDept.forEach(function (d) { %><tr><td data-label="College"><%= d.department || 'Not set' %></td><td data-label="Total"><%= d.total %></td><td data-label="Completed"><%= d.completed %></td></tr><% }) %></tbody></table></div>
+    <% } %>
+  </section>
+  <section class="card"><h2>Most booked instructors</h2>
+    <% if (!topFaculty.length) { %><p class="muted">No data yet.</p><% } else { %>
+      <div class="table-wrap"><table><thead><tr><th>Instructor</th><th>Total</th><th>Completed</th><th>Rating</th></tr></thead>
+      <tbody><% topFaculty.forEach(function (t) { %><tr><td data-label="Instructor"><%= t.full_name %></td><td data-label="Total"><%= t.total %></td><td data-label="Completed"><%= t.completed %></td><td data-label="Rating"><%= t.avg_rating || '-' %></td></tr><% }) %></tbody></table></div>
+    <% } %>
+  </section>
+</div>
+
+<section class="card"><h2>New requests in the last 14 days</h2>
+  <% if (!daily.length) { %><p class="muted">No requests in the last 14 days.</p><% } else { %>
+    <% const max = Math.max.apply(null, daily.map(function (d) { return d.c; })); %>
+    <% daily.forEach(function (d) { %>
+      <div class="bar-row"><span class="bar-label"><%= fmtDate(String(d.day).slice(0, 10) + ' 00:00:00') %></span>
+        <span class="bar" role="img" aria-label="<%= d.c %> requests"><span class="bar-fill bar-approved" data-w="<%= Math.round(d.c * 100 / max) %>"></span></span><span class="bar-n"><%= d.c %></span></div>
+    <% }) %>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>
