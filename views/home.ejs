@@ -1,6 +1,33 @@
-<%- include("partials/header", { title }) %>
-<section>
-  <h1>Faculty Consultation Booking</h1>
-  <p><a href="/login">Log in</a></p>
+<%- include('partials/header') %>
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Camarines Sur Polytechnic Colleges</p>
+    <h1>Book a consultation with your instructor, without the waiting around.</h1>
+    <p class="lead">Instructors publish when they are free. Students pick a time and send a request. Everyone can see the status in one place.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="/register">Create student account</a>
+      <a class="btn btn-ghost btn-lg" href="/login">Log in</a>
+    </div>
+    <p class="muted small">Students use their <strong>@my.cspc.edu.ph</strong> email. Instructors use their <strong>@cspc.edu.ph</strong> email.</p>
+  </div>
 </section>
-<%- include("partials/footer") %>
+
+<section id="how" class="section">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span class="step-no">1</span><h3>Instructor publishes time</h3><p>Pick the days and hours you are free. Repeat weekly if you like.</p></li>
+    <li><span class="step-no">2</span><h3>Student requests a time</h3><p>Choose an instructor from your college, pick a time inside their open hours, and say what you need.</p></li>
+    <li><span class="step-no">3</span><h3>Instructor answers</h3><p>Approve or decline with a short note. You get a notification right away.</p></li>
+    <li><span class="step-no">4</span><h3>Meet and give feedback</h3><p>After the consultation, the student can leave a short rating.</p></li>
+  </ol>
+</section>
+
+<section class="section">
+  <h2>Made for three kinds of users</h2>
+  <div class="grid-3">
+    <article class="card"><h3>Students</h3><p>Find instructors in your college, see open times, book, reschedule, or cancel.</p></article>
+    <article class="card"><h3>Instructors</h3><p>Manage your open hours, answer requests, and see your upcoming consultations.</p></article>
+    <article class="card"><h3>Administrator</h3><p>Manage accounts, see all bookings, export reports, and read the audit log.</p></article>
+  </div>
+</section>
+<%- include('partials/footer') %>

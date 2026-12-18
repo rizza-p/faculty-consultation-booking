@@ -1,7 +1,29 @@
-﻿<%- include("../partials/header", { title: "Faculty" }) %>
-<section>
-  <h1>Faculty directory</h1>
-  <% const list = (typeof faculty !== "undefined" && faculty) || (typeof rows !== "undefined" && rows) || []; %>
-  <% list.forEach(item => { %><div><%= item.full_name || item.name || "" %> <%= item.department || "" %></div><% }) %>
-</section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head"><div><h1>Find faculty</h1><p class="muted">Instructors from <%= currentUser.department || 'your college' %>.</p></div></div>
+
+<form class="filters" method="get" action="/student/faculty" role="search">
+  <label class="sr-only" for="q">Search by name</label>
+  <input id="q" name="q" type="search" placeholder="Search by name" value="<%= q %>" maxlength="60">
+  <button class="btn btn-primary" type="submit">Search</button>
+  <% if (q) { %><a class="btn btn-ghost" href="/student/faculty">Clear</a><% } %>
+</form>
+
+<% if (!faculty.length) { %>
+  <div class="empty card"><h2>No instructors found</h2><p class="muted">Check the spelling, or make sure your college is correct in <a href="/profile">your profile</a>.</p></div>
+<% } else { %>
+  <div class="grid-2">
+    <% faculty.forEach(function (f) { %>
+      <article class="card">
+        <h2><%= f.full_name %></h2>
+        <p class="muted small"><%= f.office_location || 'Office not set' %>
+          <% if (f.rating_count > 0) { %> &middot; Rating <strong><%= f.avg_rating %></strong>/5 (<%= f.rating_count %>)<% } %></p>
+        <h3>Open times</h3>
+        <% if (!f.slots.length) { %><p class="muted">No open times right now.</p><% } else { %>
+          <ul class="list tight"><% f.slots.forEach(function (s) { %><li><%= fmtRange(s.starts_at, s.ends_at) %></li><% }) %></ul>
+        <% } %>
+        <a class="btn btn-primary" href="/bookings/new?faculty=<%= f.id %>">Book this instructor</a>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/footer') %>

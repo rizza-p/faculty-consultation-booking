@@ -1,8 +1,42 @@
-﻿<%- include("../partials/header", { title: "My consultations" }) %>
-<section>
-  <h1>My consultations</h1>
-  <% const list = (typeof bookings !== "undefined" && bookings) || (typeof rows !== "undefined" && rows) || []; %>
-  <% if (!list.length) { %><p>No consultations match your filters.</p><% } %>
-  <% list.forEach(b => { %><div><%= b.ref_code || b.code || "" %> <%= b.topic || "" %> <%= b.status || "" %></div><% }) %>
-</section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head"><h1>My consultations</h1><a class="btn btn-primary" href="/bookings/new">Book a consultation</a></div>
+
+<form class="filters" method="get" action="/bookings" role="search">
+  <label class="sr-only" for="q">Search</label>
+  <input id="q" name="q" type="search" placeholder="Search topic, instructor, or reference" value="<%= q %>" maxlength="60">
+  <label class="sr-only" for="status">Status</label>
+  <select id="status" name="status">
+    <option value="">All statuses</option>
+    <% STATUSES.forEach(function (s) { %><option value="<%= s %>"<%= status === s ? ' selected' : '' %>><%= statusLabel(s) %></option><% }) %>
+  </select>
+  <button class="btn btn-primary" type="submit">Filter</button>
+  <% if (q || status) { %><a class="btn btn-ghost" href="/bookings">Clear</a><% } %>
+</form>
+
+<% if (!bookings.length) { %>
+  <div class="empty card">
+    <h2><%= (q || status) ? 'No consultations match' : 'File your first request' %></h2>
+    <p class="muted"><%= (q || status) ? 'Try a different search or filter.' : 'You have not booked a consultation yet.' %></p>
+    <a class="btn btn-primary" href="/bookings/new">Book a consultation</a>
+  </div>
+<% } else { %>
+  <div class="table-wrap card">
+    <table>
+      <thead><tr><th>Reference</th><th>Topic</th><th>Instructor</th><th>When</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        <% bookings.forEach(function (b) { %>
+          <tr>
+            <td data-label="Reference"><%= b.reference_no %></td>
+            <td data-label="Topic"><%= b.topic %></td>
+            <td data-label="Instructor"><%= b.faculty_name %></td>
+            <td data-label="When"><%= fmtDateTime(b.starts_at) %><br><span class="muted small"><%= b.duration_minutes %> min &middot; <%= MODES[b.mode] %></span></td>
+            <td data-label="Status"><%- include('../partials/status', { status: b.status }) %></td>
+            <td><a class="btn btn-ghost btn-sm" href="/bookings/<%= b.id %>">Open</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, query: query }) %>
+<% } %>
+<%- include('../partials/footer') %>

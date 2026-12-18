@@ -1,13 +1,26 @@
-﻿<%- include("partials/header", { title: "Notifications" }) %>
-<section>
+<%- include('partials/header') %>
+<div class="page-head">
   <h1>Notifications</h1>
-  <% const list = (typeof items !== "undefined" && items) || []; %>
-  <% list.forEach(item => { %>
-    <form method="post" action="/notifications/<%= item.id %>/open">
-      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>">
-      <div><%= item.message || "" %> <%= item.reference_no || "" %> <%= item.body || "" %></div>
-      <button type="submit">Open</button>
-    </form>
-  <% }) %>
-</section>
-<%- include("partials/footer") %>
+  <% if (unreadCount > 0) { %>
+    <form method="post" action="/notifications/read-all"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost" type="submit">Mark all as read</button></form>
+  <% } %>
+</div>
+<% if (!items.length) { %>
+  <div class="empty card"><h2>No notifications yet</h2><p class="muted">You will see updates about your consultations here.</p></div>
+<% } else { %>
+  <ul class="notes card">
+    <% items.forEach(function (n) { %>
+      <li class="<%= n.is_read ? 'read' : 'unread' %>">
+        <form method="post" action="/notifications/<%= n.id %>/open">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="note-btn">
+            <span class="note-msg"><%= n.message %></span>
+            <span class="note-time"><%= fmtDateTime(n.created_at) %><%= n.is_read ? '' : ' · New' %></span>
+          </button>
+        </form>
+      </li>
+    <% }) %>
+  </ul>
+  <%- include('partials/pagination', { pg: pg, query: query }) %>
+<% } %>
+<%- include('partials/footer') %>

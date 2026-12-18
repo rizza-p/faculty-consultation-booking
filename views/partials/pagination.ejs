@@ -1,0 +1,9 @@
+<% if (pg.pages > 1) { %>
+  <nav class="pager" aria-label="Pages">
+    <% if (pg.page > 1) { %><a class="btn btn-ghost" href="<%= pageLink(query, pg.page - 1) %>">&larr; Previous</a><% } else { %><span></span><% } %>
+    <span class="pager-info">Page <%= pg.page %> of <%= pg.pages %> &middot; <%= pg.total %> in total</span>
+    <% if (pg.page < pg.pages) { %><a class="btn btn-ghost" href="<%= pageLink(query, pg.page + 1) %>">Next &rarr;</a><% } else { %><span></span><% } %>
+  </nav>
+<% } else if (pg.total > 0) { %>
+  <p class="pager-info center"><%= pg.total %> in total</p>
+<% } %>

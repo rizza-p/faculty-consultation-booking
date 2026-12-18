@@ -1,29 +1,58 @@
-﻿<%- include("../partials/header", { title: "Book a consultation" }) %>
-<section>
-  <h1>Book a consultation</h1>
-  <% const errs = (typeof errors !== "undefined" && errors) || []; %>
-  <% const f = (typeof form !== "undefined" && form) || {}; %>
-  <% const facultyList = (typeof faculty !== "undefined" && faculty) || []; %>
-  <% if (errs.length) { %>
-    <div class="alert error">
-      <% errs.forEach(e => { %><p><%= e %></p><% }) %>
-    </div>
+<%- include('../partials/header') %>
+<div class="page-head"><div><h1>Book a consultation</h1><p class="muted">Step 1: choose an instructor. Step 2: pick a time inside their open hours.</p></div></div>
+<%- include('../partials/errors') %>
+
+<section class="card">
+  <h2>1. Choose an instructor</h2>
+  <% if (!faculty.length) { %>
+    <p class="muted">There are no instructors in your college yet. Check your college in <a href="/profile">your profile</a>.</p>
+  <% } else { %>
+    <form method="get" action="/bookings/new" class="inline-form">
+      <label class="sr-only" for="faculty">Instructor</label>
+      <select id="faculty" name="faculty" data-autosubmit>
+        <option value="">Choose an instructor</option>
+        <% faculty.forEach(function (f) { %><option value="<%= f.id %>"<%= selected && selected.id === f.id ? ' selected' : '' %>><%= f.full_name %></option><% }) %>
+      </select>
+      <button class="btn btn-ghost" type="submit">Show open times</button>
+    </form>
   <% } %>
-  <form method="post" action="/bookings">
-    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>">
-    <label for="faculty_id">Faculty</label>
-    <select id="faculty_id" name="faculty_id">
-      <% facultyList.forEach(fac => { %>
-        <option value="<%= fac.id %>" <%= String(f.faculty_id || "") === String(fac.id) ? "selected" : "" %>><%= fac.full_name || fac.email %></option>
-      <% }) %>
-    </select>
-    <label for="starts_at">Start time</label>
-    <input id="starts_at" type="datetime-local" name="starts_at" value="<%= f.starts_at || "" %>">
-    <label for="duration_minutes">Duration</label>
-    <input id="duration_minutes" type="number" name="duration_minutes" value="<%= f.duration_minutes || 30 %>">
-    <label for="topic">Topic</label>
-    <input id="topic" type="text" name="topic" value="<%= f.topic || "" %>">
-    <button type="submit">Request consultation</button>
-  </form>
 </section>
-<%- include("../partials/footer") %>
+
+<% if (selected) { %>
+<div class="cols">
+  <section class="card">
+    <h2>Open times of <%= selected.full_name %></h2>
+    <% if (!slots.length) { %><p class="muted">This instructor has no open times right now. Please check again later.</p><% } else { %>
+      <ul class="list tight"><% slots.forEach(function (s) { %><li><%= fmtRange(s.starts_at, s.ends_at) %><% if (s.location) { %> <span class="muted">&middot; <%= s.location %></span><% } %></li><% }) %></ul>
+    <% } %>
+    <% if (taken.length) { %>
+      <h3>Already taken</h3>
+      <ul class="list tight muted"><% taken.forEach(function (t) { %><li><%= fmtDateTime(t.starts_at) %> (<%= t.duration_minutes %> min)</li><% }) %></ul>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>2. Your request</h2>
+    <form method="post" action="/bookings" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="faculty_id" value="<%= selected.id %>">
+      <label for="starts_at">Date and time</label>
+      <input id="starts_at" name="starts_at" type="datetime-local" required min="<%= minNow %>" value="<%= form.starts_at || '' %>">
+      <label for="duration_minutes">Length</label>
+      <select id="duration_minutes" name="duration_minutes">
+        <% [15,30,45,60,75,90,105,120].forEach(function (m) { %><option value="<%= m %>"<%= Number(form.duration_minutes) === m ? ' selected' : '' %>><%= m %> minutes</option><% }) %>
+      </select>
+      <label for="mode">How will you meet?</label>
+      <select id="mode" name="mode">
+        <% Object.keys(MODES).forEach(function (k) { %><option value="<%= k %>"<%= form.mode === k ? ' selected' : '' %>><%= MODES[k] %></option><% }) %>
+      </select>
+      <label for="topic">Topic</label>
+      <input id="topic" name="topic" required minlength="3" maxlength="120" value="<%= form.topic || '' %>" placeholder="Example: Capstone title advice">
+      <label for="notes">Notes (optional)</label>
+      <textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="Anything the instructor should know"><%= form.notes || '' %></textarea>
+      <button class="btn btn-primary" type="submit">Send request</button>
+    </form>
+  </section>
+</div>
+<% } %>
+<%- include('../partials/footer') %>

@@ -1,3 +1,43 @@
-<%- include("../partials/header",{title:typeof title!=="undefined"?title:""}) %>
-<section><h1>admin/dashboard</h1></section>
-<%- include("../partials/footer") %>
+<%- include('../partials/header') %>
+<div class="page-head"><div><h1>Administrator dashboard</h1><p class="muted">System overview.</p></div>
+  <a class="btn btn-ghost" href="/admin/bookings/export.csv">Export bookings (CSV)</a></div>
+
+<div class="stats">
+  <a class="stat" href="/admin/users?role=student"><span class="stat-n"><%= counts.students %></span><span>Active students</span></a>
+  <a class="stat" href="/admin/users?role=faculty"><span class="stat-n"><%= counts.faculty %></span><span>Active instructors</span></a>
+  <a class="stat" href="/admin/bookings"><span class="stat-n"><%= counts.total_bookings %></span><span>Total bookings</span></a>
+  <a class="stat" href="/admin/bookings?status=pending"><span class="stat-n"><%= counts.pending_bookings %></span><span>Pending</span></a>
+</div>
+
+<div class="cols">
+  <section class="card">
+    <h2>Bookings by status</h2>
+    <% const total = Object.values(stats).reduce((a, b) => a + b, 0); %>
+    <% STATUSES.forEach(function (s) { %>
+      <div class="bar-row"><span class="bar-label"><%= statusLabel(s) %></span>
+        <span class="bar" role="img" aria-label="<%= statusLabel(s) %>: <%= stats[s] %>"><span class="bar-fill bar-<%= s %>" data-w="<%= total ? Math.round(stats[s] * 100 / total) : 0 %>"></span></span>
+        <span class="bar-n"><%= stats[s] %></span></div>
+    <% }) %>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Recent activity</h2><a href="/admin/audit">Audit log</a></div>
+    <% if (!events.length) { %><p class="muted">No activity yet.</p><% } else { %>
+      <ul class="list tight"><% events.forEach(function (e) { %><li><strong><%= e.action.replace(/_/g, ' ') %></strong> <span class="muted small"><%= e.actor_email || 'system' %> &middot; <%= fmtDateTime(e.created_at) %></span></li><% }) %></ul>
+    <% } %>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Newest bookings</h2><a href="/admin/bookings">See all</a></div>
+  <% if (!recent.length) { %>
+    <p class="muted">No bookings yet. They appear here after a student sends a request.</p>
+  <% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Reference</th><th>Student</th><th>Instructor</th><th>When</th><th>Status</th></tr></thead>
+      <tbody><% recent.forEach(function (b) { %>
+        <tr><td data-label="Reference"><%= b.reference_no %></td><td data-label="Student"><%= b.student_name %></td><td data-label="Instructor"><%= b.faculty_name %></td>
+          <td data-label="When"><%= fmtDateTime(b.starts_at) %></td><td data-label="Status"><%- include('../partials/status', { status: b.status }) %></td></tr>
+      <% }) %></tbody></table></div>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>
