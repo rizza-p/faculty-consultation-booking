@@ -1,179 +1,81 @@
 # Faculty Consultation Booking System
 
-A campus web application for students to request consultations with faculty members, faculty to publish available time slots and approve or reject requests, and administrators to monitor accounts and booking activity.
+A web app where CSPC students book consultation time with instructors, instructors publish open hours and answer requests, and the administrator manages accounts and reports.
+
+**Group 6 (ARF):** Axl Rama Doctolero, Rizza Pabelonia, Francis Jay Tagum. BSIT, Camarines Sur Polytechnic Colleges.
 
 Requirements document: [docs/G6_Requirements_Document.pdf](docs/G6_Requirements_Document.pdf)
 
-## Team
+## Live demo
 
-- Axl Doctolero
-- Rizza Pabelonia
-- Francis Jay Tagum
+- Live site: https://faculty-consultation-booking.onrender.com
+- Health check: https://faculty-consultation-booking.onrender.com/health
+- Hosting: Render (free web service) with TiDB Cloud Starter (MySQL-compatible database).
+- The free server sleeps after 15 minutes without visits. The first page load can take about a minute.
+- Demo logins are given privately to the panel and testers. They are never stored in this repository.
 
-## Technology
+## Who can sign in
 
-- Node.js (18 or later) and Express
-- EJS templates, HTML, CSS
-- MySQL with `mysql2`
-- `express-session` with MySQL-backed session storage
-- `bcrypt` password hashing, `dotenv` environment configuration, and Helmet security headers
+Only two kinds of email work, at both login and registration:
+
+| Role               | Email must end with | How the account is made                                                      |
+| ------------------ | ------------------- | ---------------------------------------------------------------------------- |
+| Student            | `@my.cspc.edu.ph`   | The student registers on the site                                            |
+| Instructor / Admin | `@cspc.edu.ph`      | Created by the administrator (instructors) or `npm run create-admin` (admin) |
+
+Any other email (gmail, yahoo, look-alike sub-domains) is refused with a clear message.
 
 ## Features
 
-### Student
+- **Students:** faculty directory, book a consultation (topic, mode, duration, time inside the instructor's open hours), search/filter/page the list, reschedule, cancel, rate after completion, notifications.
+- **Instructors:** weekly open hours, turn hours on or off, approve, decline (reason required) or complete requests, notifications.
+- **Admin:** dashboard, add instructors (temporary password shown once, forced change at first login), activate/deactivate accounts, reset password, all bookings with filters, CSV export, reports, audit log.
+- **Everyone:** role-based navigation with breadcrumb, notification bell, profile, change password.
+- **Safety:** no double booking (database lock), CSRF tokens, bcrypt passwords, sessions stored in the database, login rate limit, security headers, escaped output, ownership checks (other people's records return 404), audit log.
 
-- Create a student account with an `@my.cspc.edu.ph` email and log in. Demo student and faculty test emails are also supported.
-- Log in and view personal booking history.
-- Request a consultation with a faculty member.
-- Select a future date/time, duration, topic, and optional notes.
-- View booking status: pending, approved, rejected, cancelled, or completed.
-- Cancel eligible future bookings or request a reschedule. A rescheduled booking returns to pending approval.
+## Tech stack
 
-### Faculty
+Node.js 20+ (tested on 22), Express 4, EJS, MySQL/MariaDB (`mysql2`), `express-session` with `express-mysql-session`, `bcrypt`, `helmet`, `vitest` and `supertest`.
 
-- Create a faculty account with an `@my.cspc.edu.ph` email and log in.
-- Publish and deactivate/activate availability slots.
-- View consultation requests and student details.
-- Approve or reject pending requests.
-- Mark an approved past consultation as completed.
+## Run it on your computer
 
-### Administrator
+1. Install Node 20+ and MySQL or MariaDB (XAMPP: start **MySQL**). Create an empty database.
+2. `npm install`
+3. Copy `.env.example` to `.env`. Fill in the database values and set `NODE_ENV=development`. Make a secret with:
+   `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+4. `npm run db:init` (creates the tables; safe to run again).
+5. `npm run create-admin` (reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your environment).
+6. Optional demo data, local only: `npm run seed`.
+7. `npm start`, then open http://localhost:3000
 
-- View summary counts and recent booking records.
-- View user accounts and activate/deactivate accounts.
-- Role-protected administrator dashboard.
+Never commit `.env`.
 
-### Validation and access control
+## Environment variables
 
-- Passwords are hashed with bcrypt.
-- Sessions are stored in MySQL; session ID is regenerated after login.
-- Prepared SQL statements are used for user-provided values.
-- Server-side checks validate required values, topic/notes length, future dates, durations, availability, and schedule conflicts.
-- Students can only view and change their own bookings. Faculty can only manage their own availability and assigned bookings. Admin pages require the admin role.
+See `.env.example`. Names: `NODE_ENV`, `PORT` (the host sets it), `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL`, `SESSION_SECRET` (required in production), optional `DATABASE_URL`.
 
-## Project structure
+## Deploy
 
-```text
-faculty-consultation-booking/
-├── app.js
-├── config/
-│   └── db.js
-├── middleware/
-│   └── auth.js
-├── routes/
-│   ├── auth.js
-│   ├── bookings.js
-│   ├── faculty.js
-│   └── admin.js
-├── public/
-│   └── styles.css
-├── views/
-│   ├── partials/
-│   ├── login.ejs
-│   ├── register.ejs
-│   ├── student-bookings.ejs
-│   ├── faculty-dashboard.ejs
-│   ├── admin-dashboard.ejs
-│   └── error.ejs
-├── docs/
-│   └── G6_Requirements_Document.pdf
-├── schema.sql
-├── seed.js
-├── utils.js
-├── LICENSE
-├── .env.example
-└── package.json
-```
+Build command: `npm ci --omit=dev`. Start command: `npm start`. Health check path: `/health`.
+The live site uses Render with TiDB Cloud (`DB_PORT=4000`, `DB_SSL=true`). A `Dockerfile` is also included.
 
-## Prerequisites
+## Tests
 
-1. Install Node.js 18+ and npm.
-2. Install and start MySQL. XAMPP users should start **MySQL** in the XAMPP Control Panel.
-3. Have a MySQL account that can create/use the project database.
+`npm test` uses a separate test database (copy `.env.test.example` to `.env.test`; the database name must end in `_test`). There are 152 automated tests.
 
-## Installation and setup
+## Known limits
 
-### 1. Create the database
-
-Open phpMyAdmin or a MySQL client and import `schema.sql`. This creates the `faculty_consultation_booking` database and required tables.
-
-### 2. Configure environment variables
-
-Copy `.env.example` to `.env` and set the values for your own computer. Example for a typical local XAMPP setup:
-
-```env
-PORT=3000
-NODE_ENV=development
-SESSION_SECRET=use-a-long-random-secret-here
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=
-DB_NAME=faculty_consultation_booking
-```
-
-If your MySQL root account has a password, enter it as `DB_PASSWORD`. Do not commit `.env`.
-
-### 3. Install packages
-
-From a terminal opened in the project folder:
-
-```bash
-npm install
-```
-
-### 4. Create demo accounts and an initial faculty availability slot
-
-```bash
-npm run seed
-```
-
-Demo accounts are reset to these values whenever the seed command is run:
-
-| Role    | Email                 | Password      |
-| ------- | --------------------- | ------------- |
-| Student | `student@example.com` | `Student123!` |
-| Faculty | `faculty@example.com` | `Faculty123!` |
-| Admin   | `admin@example.com`   | `Admin123!`   |
-
-These are development-only credentials. Do not use them for a real deployment.
-
-### 5. Run the application
-
-```bash
-npm start
-```
-
-Open <http://localhost:3000> in your browser. Stop the server with `Ctrl+C`.
-
-## Suggested demonstration flow
-
-1. Log in as faculty and check or publish a future availability slot.
-2. Log in as student in another browser/incognito window and submit a consultation request during that slot.
-3. Return to faculty and approve or reject the request.
-4. Return to student and verify the updated status. Try rescheduling or cancelling a future booking.
-5. Log in as admin and show summary cards, accounts, and recent bookings.
-6. Try opening `/admin` as a student and `/faculty` as a student. The system should return an access-denied page.
-
-## Testing
-
-We tested the app by hand. Test valid and invalid login, access restrictions, booking creation, schedule conflicts, status changes, cancellation, rescheduling, and that records are still there after a refresh or restart.
-
-## Known limitations
-
-- This is a coursework prototype, not a production-ready campus service.
-- There is no email notification, calendar integration, or password-reset workflow. Admin accounts cannot be created through registration.
-- Faculty availability is represented by date/time ranges; the prototype does not support recurring weekly schedules.
-- Conflict checking is application-level; a production deployment should add stronger concurrency protection and transactional locking.
-- Date/time handling relies on the local server/database timezone. Set consistent timezone settings before real use.
-- Demo seed accounts are public examples and must be changed for any non-demo use.
-- The app uses basic form handling and does not include a dedicated CSRF token library. Add CSRF protection, production-grade logging, rate limiting, secure deployment configuration, and formal security testing before deployment.
+- No email sending: forgotten passwords are reset by the administrator.
+- One time zone (Philippine time, UTC+8).
+- One consultation per time range per instructor (no group sessions).
+- Dev-only packages (`vitest`) have audit warnings; they are not installed in production.
+- The free host sleeps when idle, so the first visit is slow.
 
 ## AI Assistance Disclosure
 
-The team used AI tools during this project: ChatGPT (initial project scaffolding, example code, documentation drafts, and UI) and Claude (feature fixes, validation review, README, and showcase preparation). An AI assistant also helped draft and update the requirements document in `docs/G6_Requirements_Document.pdf`.
+The team used AI tools during this project: ChatGPT (initial project scaffolding, example code, documentation drafts, and UI) and Claude (feature upgrades, tests, validation review, README, deployment documents). An AI assistant also helped draft and update the requirements document.
 
-AI assistance does not replace our responsibility. The team reviewed, tested and corrected the code, and every member can explain the parts they worked on.
+AI assistance does not replace our responsibility. The team reviewed, ran, tested and corrected the code, and every member can explain the parts they worked on. No real student data, passwords or secrets were given to the AI.
 
 ## License
 
