@@ -1,3 +1,10 @@
-<%- include("../partials/header",{title:typeof title!=="undefined"?title:""}) %>
-<section><h1>bookings/detail</h1></section>
+﻿<%- include("../partials/header", { title: "Consultation detail" }) %>
+<section>
+  <% const b = (typeof booking !== "undefined" && booking) || {}; %>
+  <% const errs = (typeof errors !== "undefined" && errors) || []; %>
+  <h1><%= b.reference_no || "Consultation" %></h1>
+  <p><%= b.topic || "" %></p>
+  <p><%= b.status || "" %></p>
+  <% if (errs.length) { %><div class="alert error"><% errs.forEach(e => { %><p><%= e %></p><% }) %></div><% } %>
+</section>
 <%- include("../partials/footer") %>

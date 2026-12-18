@@ -21,10 +21,17 @@
   <% } %>
 </header>
 <main class="container">
-  <% if (locals.successMessages && locals.successMessages.length) { %>
-    <% successMessages.forEach(message => { %><div class="alert success"><%= message %></div><% }) %>
-  <% } %>
+  <% const _flashes = (typeof takeFlashes === "function") ? takeFlashes() : []; %>
+<% const _success = _flashes.filter(f => f.type === "success").map(f => f.message).concat((locals && locals.successMessages) || []); %>
+<% const _error = _flashes.filter(f => f.type === "error").map(f => f.message).concat((locals && locals.errorMessages) || []); %>
+<% if (_success.length) { %>
+  <% _success.forEach(message => { %><div class="alert success"><%= message %></div><% }) %>
+<% } %>
+<% if (_error.length) { %>
+  <% _error.forEach(message => { %><div class="alert error"><%= message %></div><% }) %>
+<% } %>
   <% if (locals.errorMessages && locals.errorMessages.length) { %>
     <% errorMessages.forEach(message => { %><div class="alert error"><%= message %></div><% }) %>
   <% } %>
+
 

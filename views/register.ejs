@@ -1,42 +1,37 @@
-﻿<%- include("partials/header", { title }) %>
+﻿<%- include("partials/header", { title: "Create a student account" }) %>
 <section class="login-wrap">
-  <div class="hero">
-    <p class="eyebrow">CAMPUS SERVICES</p>
-    <h1>Make time for meaningful conversations.</h1>
-    <p>Create a student or faculty account to get started with campus consultations.</p>
-    <div class="feature-pills"><span>Student requests</span><span>Faculty schedules</span><span>Clear status tracking</span></div>
-  </div>
   <form class="panel login-panel" method="post" action="/register">
-  <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>">
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>">
     <h2>Create your account</h2>
-    <p class="muted">Choose the role that matches how you will use the service.</p>
+    <% const errs = (typeof errors !== "undefined" && errors) || []; %>
+    <% const f = (typeof form !== "undefined" && form) || {}; %>
+    <% const depts = (typeof departments !== "undefined" && departments) || []; %>
+    <% if (errs.length) { %>
+      <div class="alert error">
+        <% errs.forEach(e => { %><p><%= e %></p><% }) %>
+      </div>
+    <% } %>
     <label for="fullName">Full name</label>
-    <input id="fullName" type="text" name="fullName" required maxlength="120" autocomplete="name">
+    <input id="fullName" type="text" name="fullName" required maxlength="120" value="<%= f.fullName || "" %>">
     <label for="role">Account type</label>
     <select id="role" name="role" required>
-      <option value="student">Student</option>
-      <option value="faculty">Faculty</option>
+      <option value="student" <%= f.role === "student" ? "selected" : "" %>>Student</option>
+      <option value="faculty" <%= f.role === "faculty" ? "selected" : "" %>>Faculty</option>
     </select>
     <label for="department">Department</label>
     <select id="department" name="department" required>
       <option value="">Select your department</option>
-      <option value="College of Computer Studies">College of Computer Studies</option>
-      <option value="College of Engineering and Architecture">College of Engineering and Architecture</option>
-      <option value="College of Arts and Science">College of Arts and Science</option>
-      <option value="College of Health Science">College of Health Science</option>
-      <option value="College of Technological and Development Education">College of Technological and Development Education</option>
-      <option value="College of Tourism, Hospitality, and Business Management">College of Tourism, Hospitality, and Business Management</option>
+      <% depts.forEach(d => { %>
+        <option value="<%= d %>" <%= f.department === d ? "selected" : "" %>><%= d %></option>
+      <% }) %>
     </select>
     <label for="email">Email address</label>
-    <input id="email" type="email" name="email" required maxlength="190" autocomplete="email" placeholder="name@my.cspc.edu.ph">
-    <p class="small muted">Use your @my.cspc.edu.ph email.</p>
+    <input id="email" type="email" name="email" required maxlength="190" value="<%= f.email || "" %>">
     <label for="password">Password</label>
-    <input id="password" type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password">
+    <input id="password" type="password" name="password" required minlength="8" maxlength="72">
     <label for="confirmPassword">Confirm password</label>
-    <input id="confirmPassword" type="password" name="confirmPassword" required minlength="8" maxlength="72" autocomplete="new-password">
+    <input id="confirmPassword" type="password" name="confirmPassword" required minlength="8" maxlength="72">
     <button class="primary full" type="submit">Create account</button>
-    <p class="small muted">Already have an account? <a href="/login">Log in</a>.</p>
   </form>
 </section>
 <%- include("partials/footer") %>
-

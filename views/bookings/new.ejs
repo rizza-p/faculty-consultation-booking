@@ -1,3 +1,29 @@
-<%- include("../partials/header",{title:typeof title!=="undefined"?title:""}) %>
-<section><h1>bookings/new</h1></section>
+﻿<%- include("../partials/header", { title: "Book a consultation" }) %>
+<section>
+  <h1>Book a consultation</h1>
+  <% const errs = (typeof errors !== "undefined" && errors) || []; %>
+  <% const f = (typeof form !== "undefined" && form) || {}; %>
+  <% const facultyList = (typeof faculty !== "undefined" && faculty) || []; %>
+  <% if (errs.length) { %>
+    <div class="alert error">
+      <% errs.forEach(e => { %><p><%= e %></p><% }) %>
+    </div>
+  <% } %>
+  <form method="post" action="/bookings">
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>">
+    <label for="faculty_id">Faculty</label>
+    <select id="faculty_id" name="faculty_id">
+      <% facultyList.forEach(fac => { %>
+        <option value="<%= fac.id %>" <%= String(f.faculty_id || "") === String(fac.id) ? "selected" : "" %>><%= fac.full_name || fac.email %></option>
+      <% }) %>
+    </select>
+    <label for="starts_at">Start time</label>
+    <input id="starts_at" type="datetime-local" name="starts_at" value="<%= f.starts_at || "" %>">
+    <label for="duration_minutes">Duration</label>
+    <input id="duration_minutes" type="number" name="duration_minutes" value="<%= f.duration_minutes || 30 %>">
+    <label for="topic">Topic</label>
+    <input id="topic" type="text" name="topic" value="<%= f.topic || "" %>">
+    <button type="submit">Request consultation</button>
+  </form>
+</section>
 <%- include("../partials/footer") %>
