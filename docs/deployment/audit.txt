@@ -1,5 +1,5 @@
 DEPLOYMENT AUDIT — Faculty Consultation Booking System (Group 6, ARF)
-Date: 2026-12-16
+Date: 2026-12-16 (updated 2026-12-19)
 Run by: Rizza Pabelonia
 Computer: Windows, PowerShell, Node.js v22.19.0
 
@@ -43,10 +43,41 @@ Tracked environment files:
   git ls-files | Select-String "\.env"
 Result: only .env.example and .env.test.example are tracked. .env and .env.test are not.
 
-Note: git only searches commits that exist. This scan was run before the final commits
-of this lab; run it again after the last commit before submitting.
+Re-run on 2026-12-19, after the final README commit (the first scan above was run
+before the final commits of this lab):
 
-Result: PASS
+2.1 Was a real .env file ever committed?
+  Command:
+    git log --all --name-only --pretty=format: | Select-String "(^|/)\.env(\.test)?$"
+  Result: .env.test appeared only because "git log --all" also searches my local
+  git stash (a private copy of my test settings). It is not in any branch or remote.
+  Checked with:
+    git log --branches --remotes --name-only --pretty=format: | Select-String "(^|/)\.env(\.test)?$"
+  -> no output. The GitHub file search for ".env" shows only .env.example and
+  .env.test.example. The file holds only local test database settings and is
+  listed in .gitignore.
+
+2.2 Other patterns searched in the full history (private key block, tidbcloud.com
+  database host, mysql://user:password@ URLs, SESSION_SECRET with a long value,
+  DB_PASSWORD with a value):
+  Result: no real secrets. The matches were only: a sentence in the deployment
+  record ("Signed up at tidbcloud.com"), format examples (mysql://user:password@host
+  in a code comment and in .env.example), the placeholder DB_PASSWORD=change-me in
+  .env.example, and text of this audit file that names the scan patterns.
+  No private key, no real database host, and no long SESSION_SECRET value.
+
+2.3 Demo passwords in history and in the seed script
+  The search for Student123!, Faculty123!, Admin123! found matches in:
+  (a) the old v1 README and old seed file (lines since removed), and
+  (b) scripts/seed-demo.js in v2 (invented demo accounts for local testing).
+  These are invented development values, not real accounts. seed-demo.js refuses to
+  run when NODE_ENV=production, so these accounts do not exist on the live site.
+  The v2 README contains no passwords. The live admin uses a different email and
+  password that were never written in any file. I tested the seed admin login on
+  the live site and it fails.
+  Result: ACCEPTED RISK (test fixtures, not real secrets)
+
+Result: PASS (with the accepted note in 2.3)
 
 ==================================================
 3. PACKAGE AUDIT (production packages)
@@ -94,6 +125,25 @@ After this check I ran "npm install" again to bring back the development tools, 
   Duration  16.21s
 
 ==================================================
+5. LIVE DEPLOYMENT CHECK (Render + TiDB Cloud)
+==================================================
+Live URL: https://faculty-consultation-booking.onrender.com
+Build command: npm ci --omit=dev      Start command: npm start
+Node version on the host: 22.x (set with NODE_VERSION=22). The first deploy used
+Node 26 because package.json only says ">=20"; I pinned 22, which we tested.
+Health check: /health returned {"status":"ok"}
+Settings are given to the host only as environment variables. No secret is in the repo.
+
+Problem found during deployment:
+- The server started, but the logs showed "Connections using insecure transport are
+  prohibited" from TiDB. Cause: the session library (express-mysql-session) ignores
+  the "ssl" option, so the session store connected without TLS. Fix: the store now
+  uses the app's own database pool, which already uses TLS (branch fix/session-store-tls).
+  After the fix, the logs showed no error and /health returned ok.
+Result: PASS
+
+==================================================
 SUMMARY
 ==================================================
-Portability: PASS    Secret scan: PASS    Package audit: PASS    Clean start: PASS
+Portability: PASS    Secret scan: PASS (accepted note 2.3)    Package audit: PASS
+Clean start: PASS    Live deployment: PASS
