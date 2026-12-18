@@ -1,0 +1,21 @@
+﻿<%- include("../partials/header", { title: "Users" }) %>
+<section>
+  <h1>Users</h1>
+  <% const errs = (typeof errors !== "undefined" && errors) || []; %>
+  <% const f = (typeof form !== "undefined" && form) || {}; %>
+  <% if (errs.length) { %><div class="alert error"><% errs.forEach(e => { %><p><%= e %></p><% }) %></div><% } %>
+  <% if (typeof tempPassword !== "undefined" && tempPassword) { %>
+    <p>Temporary password: <%= tempPassword %></p>
+  <% } %>
+  <% const list = (typeof users !== "undefined" && users) || []; %>
+  <% list.forEach(u => { %>
+    <div><%= u.full_name || u.email %> · <%= u.role %></div>
+  <% }) %>
+  <form method="post" action="/admin/users">
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>">
+    <input name="fullName" value="<%= f.fullName || "" %>">
+    <input name="email" value="<%= f.email || "" %>">
+    <button type="submit">Add user</button>
+  </form>
+</section>
+<%- include("../partials/footer") %>

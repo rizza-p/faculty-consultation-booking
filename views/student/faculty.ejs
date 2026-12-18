@@ -1,0 +1,7 @@
+﻿<%- include("../partials/header", { title: "Faculty" }) %>
+<section>
+  <h1>Faculty directory</h1>
+  <% const list = (typeof faculty !== "undefined" && faculty) || (typeof rows !== "undefined" && rows) || []; %>
+  <% list.forEach(item => { %><div><%= item.full_name || item.name || "" %> <%= item.department || "" %></div><% }) %>
+</section>
+<%- include("../partials/footer") %>

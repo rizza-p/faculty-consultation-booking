@@ -1,0 +1,13 @@
+﻿<%- include("partials/header", { title: "Notifications" }) %>
+<section>
+  <h1>Notifications</h1>
+  <% const list = (typeof items !== "undefined" && items) || []; %>
+  <% list.forEach(item => { %>
+    <form method="post" action="/notifications/<%= item.id %>/open">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>">
+      <div><%= item.message || "" %> <%= item.reference_no || "" %> <%= item.body || "" %></div>
+      <button type="submit">Open</button>
+    </form>
+  <% }) %>
+</section>
+<%- include("partials/footer") %>
