@@ -1,0 +1,9 @@
+﻿<%- include("partials/header", { title: "All bookings" }) %>
+<section>
+  <h1>All bookings</h1>
+  <% const list = (typeof bookings !== "undefined" && bookings) || []; %>
+  <% list.forEach(b => { %>
+    <div><%= b.reference_no || "" %> <%= b.topic || "" %> <%= b.status || "" %></div>
+  <% }) %>
+</section>
+<%- include("partials/footer") %>
