@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -15,14 +15,16 @@
       <% if (currentUser.role === "student") { %><a href="/bookings">My bookings</a><% } %>
       <% if (currentUser.role === "faculty") { %><a href="/faculty">Faculty dashboard</a><% } %>
       <% if (currentUser.role === "admin") { %><a href="/admin">Admin dashboard</a><% } %>
-      <form class="logout-form" action="/logout" method="post"><button class="link-button" type="submit">Log out</button></form>
+      <form class="logout-form" action="/logout" method="post">
+  <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>"><button class="link-button" type="submit">Log out</button></form>
     </nav>
   <% } %>
 </header>
 <main class="container">
-  <% if (successMessages && successMessages.length) { %>
+  <% if (locals.successMessages && locals.successMessages.length) { %>
     <% successMessages.forEach(message => { %><div class="alert success"><%= message %></div><% }) %>
   <% } %>
-  <% if (errorMessages && errorMessages.length) { %>
+  <% if (locals.errorMessages && locals.errorMessages.length) { %>
     <% errorMessages.forEach(message => { %><div class="alert error"><%= message %></div><% }) %>
   <% } %>
+
