@@ -39,14 +39,31 @@ Node.js 20+ (tested on 22), Express 4, EJS, MySQL/MariaDB (`mysql2`), `express-s
 
 ## Run it on your computer
 
-1. Install Node 20+ and MySQL or MariaDB (XAMPP: start **MySQL**). Create an empty database.
-2. `npm install`
-3. Copy `.env.example` to `.env`. Fill in the database values and set `NODE_ENV=development`. Make a secret with:
+1. Install Node 20+ and MySQL or MariaDB (XAMPP: start **MySQL**).
+2. Create an empty database, for example `faculty_consultation_booking` (phpMyAdmin → New, collation `utf8mb4_general_ci`). The tables are made in step 5.
+3. Clone the repo and install packages:
+   ```
+   git clone https://github.com/rizza-p/faculty-consultation-booking.git
+   cd faculty-consultation-booking
+   npm install
+   ```
+4. Copy `.env.example` to `.env`. Fill in the database values (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) and set `NODE_ENV=development`. Make a secret for `SESSION_SECRET` with:
    `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
-4. `npm run db:init` (creates the tables; safe to run again).
-5. `npm run create-admin` (reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your environment).
-6. Optional demo data, local only: `npm run seed`.
-7. `npm start`, then open http://localhost:3000
+5. Create the tables (safe to run again):
+   ```
+   npm run db:init
+   ```
+6. Create the first admin. Use your own email ending in `@cspc.edu.ph` and a new password.
+   - Windows PowerShell:
+     ```
+     $env:ADMIN_EMAIL="you@cspc.edu.ph"; $env:ADMIN_PASSWORD="choose-a-long-password"; npm run create-admin
+     ```
+   - macOS / Linux:
+     ```
+     ADMIN_EMAIL="you@cspc.edu.ph" ADMIN_PASSWORD="choose-a-long-password" npm run create-admin
+     ```
+7. Optional demo data, local only: `npm run seed`.
+8. Start the app: `npm start`, then open http://localhost:3000
 
 Never commit `.env`.
 
@@ -61,7 +78,15 @@ The live site uses Render with TiDB Cloud (`DB_PORT=4000`, `DB_SSL=true`). A `Do
 
 ## Tests
 
-`npm test` uses a separate test database (copy `.env.test.example` to `.env.test`; the database name must end in `_test`). There are 152 automated tests.
+`npm test` uses a separate test database (copy `.env.test.example` to `.env.test`; the database name must end in `_test`, and the database must exist). There are 152 automated tests.
+
+## Documents
+
+- [Deployment record](docs/deployment/deployment-record.md): how the live system was set up
+- [Smoke test](docs/deployment/smoke-test.md): checks run on the live site
+- [Audit](docs/deployment/audit.txt): secret scan, package audit, clean start
+- [User guide](docs/deployment/user-guide.md): how to use the system
+- [Turnover note](docs/deployment/turnover.md): hand-over notes for the next maintainer
 
 ## Known limits
 
