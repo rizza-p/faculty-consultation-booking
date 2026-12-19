@@ -9,7 +9,7 @@
 - Health check: https://faculty-consultation-booking.onrender.com/health
 - Date and time deployed: first deploy 2026-12-18, 8:08 PM (Philippine time); redeployed to fix the problems in section 3.5; smoke test passed on 2026-12-19.
 - Deployed by: Rizza Pabelonia
-- Version / commit deployed: branch main, commit 2ec1025 (includes the session-store TLS fix)
+- Version / commit deployed: branch main, commit 366edba (includes the session-store TLS fix; later commits changed only documents)
 
 ## 2. What was deployed
 
@@ -161,7 +161,7 @@ Result: PASS on 2026-12-19 (2 command checks and 5 browser checks).
 - guide-01-register.png, guide-02-book.png, guide-03-availability.png, guide-04-approve.png, guide-05-add-instructor.png (user guide screenshots, invented data)
 - Clean-clone test: the signed record (scan or photo) is added to docs/deployment/ after the test.
 
-## 11. Host check
+## 11. Host check (handout step 6)
 
 | Check                                           | Answer                                                                                                                            |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -176,7 +176,7 @@ Result: PASS on 2026-12-19 (2 command checks and 5 browser checks).
 
 ```text
 Date 2026-12-18, 8:08 PM   By Rizza Pabelonia
-Commit 2ec1025 (main)
+Commit 366edba (main)
 Target Render / faculty-consultation-booking
 Changes PR #15 (v2), fix/public-assets, fix/session-store-tls, PR #18
 Schema applied with npm run db:init (tables); sessions table made by the app
