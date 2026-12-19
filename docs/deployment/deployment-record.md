@@ -153,21 +153,24 @@ Result: PASS on 2026-12-19 (2 command checks and 5 browser checks).
 - tidb-networking.png (firewall rule, no secrets)
 - render-env-names.png (environment variable NAMES only)
 - smoke-01-home-padlock.png (home page over HTTPS with padlock)
-- smoke-02-health.png (health answer)
+- smoke-02-register.png (gmail address refused at registration)
 - smoke-03-booking.png (booking made on the live site)
+- smoke-04-approve.png (instructor approved the request)
+- smoke-05-logout.png (login page after logout and Back)
+- smoke-06-health.png (health answer)
 - guide-01-register.png, guide-02-book.png, guide-03-availability.png, guide-04-approve.png, guide-05-add-instructor.png (user guide screenshots, invented data)
-- docs/deployment/clean-clone-signed.jpg (clean-clone test record signed by another group)
+- Clean-clone test: the signed record (scan or photo) is added to docs/deployment/ after the test.
 
-## 11. Host check (handout step 6)
+## 11. Host check
 
-| Check                                           | Answer                                                     |
-| ----------------------------------------------- | ---------------------------------------------------------- |
-| Free use lasts until Week 18 | Yes. Render Free web services and TiDB Starter have no time limit (only usage limits). Checked on their plan pages on 2026-12-19. |
-| Managed MySQL, or a database the host can reach | Yes, TiDB Cloud Starter (MySQL-compatible)                 |
-| Sign-up works without a card                    | Yes, neither Render Free nor TiDB Starter needed a card    |
-| Sleeps when idle?                               | Yes, after 15 minutes; the first load takes about a minute |
-| Readable logs                                   | Yes, Render Logs                                           |
-| Automatic HTTPS                                 | Yes                                                        |
+| Check                                           | Answer                                                                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Free use lasts until Week 18                    | Yes. Render Free web services and TiDB Starter have no time limit (only usage limits). Checked on their plan pages on 2026-12-19. |
+| Managed MySQL, or a database the host can reach | Yes, TiDB Cloud Starter (MySQL-compatible)                                                                                        |
+| Sign-up works without a card                    | Yes, neither Render Free nor TiDB Starter needed a card                                                                           |
+| Sleeps when idle?                               | Yes, after 15 minutes; the first load takes about a minute                                                                        |
+| Readable logs                                   | Yes, Render Logs                                                                                                                  |
+| Automatic HTTPS                                 | Yes                                                                                                                               |
 
 ## 12. DEPLOYMENT 1
 
