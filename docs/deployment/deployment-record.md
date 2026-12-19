@@ -4,18 +4,17 @@
 
 - Web host: Render (Free web service)
 - Managed database: TiDB Cloud Starter (MySQL-compatible, free plan, monthly spending limit $0)
-- Host approved by instructor: yes, <date and how it was approved, e.g. "approved in class on 2026-12-17">
-- Live URL: https://<your-service-name>.onrender.com
-- Health check: https://<your-service-name>.onrender.com/health
-- Date and time deployed: <date, time (Philippine time)>
-- Deployed by: <name>
-- Version / commit deployed: <tag v2.0.0 and first 7 letters of the commit, from: git log --oneline -1>
+- Live URL: https://faculty-consultation-booking.onrender.com
+- Health check: https://faculty-consultation-booking.onrender.com/health
+- Date and time deployed: first deploy 2026-12-18, 8:08 PM (Philippine time); redeployed the same evening to fix two problems (see section 3.5); smoke test passed on 2026-12-19.
+- Deployed by: Rizza Pabelonia
+- Version / commit deployed: branch main, commit 2ec1025 (includes the session-store TLS fix)
 
 ## 2. What was deployed
 
-- App: Node.js 22 (package.json engines: node >= 20), Express, EJS
+- App: Node.js 22 (package.json engines: node >= 20; Render is set to 22 with NODE_VERSION=22), Express, EJS
 - Database: TiDB Cloud Starter, MySQL-compatible, instance "faculty-consultation",
-  region <Tokyo (ap-northeast-1) / confirm the region in the TiDB dashboard>
+  region Singapore (ap-southeast-1)
 - Sessions: stored in the database (express-mysql-session), so logins survive a restart
 - Port: Render sets the PORT variable. The app reads process.env.PORT.
 
@@ -47,13 +46,16 @@
    Start command: npm start
    Instance type: Free
    Health Check Path: /health
+   Auto-Deploy: On Commit (a merge into main redeploys the site)
 4. Environment variables added in the Render dashboard (values are not written here):
    - NODE_ENV = production
+   - NODE_VERSION = 22
    - DB_HOST, DB_PORT (4000), DB_USER, DB_PASSWORD, DB_NAME (faculty_consultation_booking)
    - DB_SSL = true (TiDB Cloud Starter requires TLS)
    - SESSION_SECRET = a new random value made with:
      node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-5. Deployed after the main pull request was merged. Deploy result: <Live / Failed, and the date>
+5. Deployed from the main branch after the pull requests were merged.
+   Deploy result: Live (first deploy 2026-12-18, 8:08 PM).
    Evidence: docs/evidence/render-env-names.png (names only, values hidden)
 
 ### 3.3 First administrator
@@ -64,12 +66,28 @@ $env:ADMIN_EMAIL="<admin @cspc.edu.ph email>"
 $env:ADMIN_PASSWORD="<strong password, typed by me, not saved anywhere>"
 (and the TiDB connection variables)
 npm run create-admin
-Then I cleared all the temporary variables. Result: <what the command printed>
+Then I cleared all the temporary variables. Result: the admin was created and I could log in
+on the live site. The admin uses a different email and password from the local seed accounts.
+Using the admin, I made a demo instructor (temporary password shown once) and registered a
+demo student with invented data.
 
 ### 3.4 Smoke test
 
 Ran docs/deployment/smoke-test.md on the live address.
-Result: <PASS or FAIL, and the date>
+Result: PASS on 2026-12-19 (2 command checks and 5 browser checks).
+
+### 3.5 Problems found during deployment and how I fixed them
+
+1. Database refused the connection: "Connections using insecure transport are prohibited".
+   Cause: the session library (express-mysql-session) ignores the "ssl" option, so the
+   session store connected without TLS. Fix: the store now reuses the app's own database
+   pool, which already uses TLS (branch fix/session-store-tls). After the fix, the logs
+   showed no error and /health returned ok.
+2. Render used Node 26 because package.json only says "node >= 20". Fix: set the
+   environment variable NODE_VERSION = 22, the version we tested.
+3. The first live page was plain (no styling). Cause: the views and public files on main
+   were an older simple version. Fix: restored the full v2 views and stylesheet
+   (branch fix/public-assets).
 
 ## 4. Settings that are different from my local computer
 
@@ -85,13 +103,15 @@ Result: <PASS or FAIL, and the date>
 
 ## 5. Checks after deployment
 
-- GET /health returns 200 and {"status":"ok"}: <result>
-- Anonymous visit to /student redirects to /login: <result>
-- A gmail address is refused at login and at registration: <result>
-- A test student can register with a @my.cspc.edu.ph address and book a consultation: <result>
-- Instructor made by the admin (@cspc.edu.ph) can log in and must change the temporary
-  password at the first login: <result>
-- Logged-in users stay logged in after the service restarts: <result>
+- GET /health returns 200 and {"status":"ok"}: PASS (curl, 2026-12-19)
+- Anonymous visit to /student redirects to /login: PASS (302, location /login)
+- A gmail address is refused at registration: PASS (smoke test, browser check 2).
+  Login with a wrong email domain is also covered by the automated tests (152 passed).
+- A test student can register with a @my.cspc.edu.ph address and book a consultation: PASS
+- Instructor made by the admin (@cspc.edu.ph) can log in, see the request and approve it: PASS
+  (the temporary password must be changed at the first login)
+- Logged-in users stay logged in after the service restarts: PASS (tested on 2026-12-19:
+  logged in as a demo student, restarted the service on Render, refreshed, and stayed logged in).
 
 ## 6. Limits of the free plans (known)
 
@@ -106,8 +126,7 @@ Result: <PASS or FAIL, and the date>
 ## 7. Rollback (if the new version breaks)
 
 1. In the Render dashboard, open the service > Events/Deploys and redeploy the previous
-   good deploy (rollbacks go back to the most recent previous deploys), or deploy the tag
-   <previous tag>.
+   good deploy (rollbacks go back to the most recent previous deploys).
 2. Do not run npm run db:reset. It is blocked in production, and a deploy never drops data.
 3. If the database is damaged, restore from TiDB (branches/backups if available on the free
    plan) or recreate the tables with npm run db:init and re-add users from the admin page.
@@ -132,4 +151,6 @@ Result: <PASS or FAIL, and the date>
 - tidb-tables.png (SHOW TABLES result on TiDB, no secrets)
 - tidb-networking.png (firewall rule, no secrets)
 - render-env-names.png (environment variable NAMES only)
-- <live-home.png, health-ok.png, smoke-test-1.png ... add after you deploy>
+- smoke-01-home-padlock.png (home page over HTTPS with padlock)
+- smoke-02-health.png (health answer)
+- smoke-03-booking.png (booking made on the live site)
