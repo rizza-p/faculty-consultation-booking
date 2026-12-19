@@ -4,7 +4,7 @@ A web app where CSPC students book consultation time with instructors, instructo
 
 **Group 6 (ARF):** Axl Rama Doctolero, Rizza Pabelonia, Francis Jay Tagum. BSIT, Camarines Sur Polytechnic Colleges.
 
-Requirements document: [docs/G6_Requirements_Document.pdf](docs/G6_Requirements_Document.pdf)
+Requirements document (Round 1, midterm): [docs/G6_Requirements_Document.pdf](docs/G6_Requirements_Document.pdf). Version 2 changed some rules (for example, who can register and which emails are accepted); this README describes the current rules.
 
 ## What it does and who uses it
 

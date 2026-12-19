@@ -3,10 +3,11 @@
 ## 1. Summary
 
 - Web host: Render (Free web service)
+- Host approved by instructor: yes (Render with TiDB Cloud)
 - Managed database: TiDB Cloud Starter (MySQL-compatible, free plan, monthly spending limit $0)
 - Live URL: https://faculty-consultation-booking.onrender.com
 - Health check: https://faculty-consultation-booking.onrender.com/health
-- Date and time deployed: first deploy 2026-12-18, 8:08 PM (Philippine time); redeployed the same evening to fix two problems (see section 3.5); smoke test passed on 2026-12-19.
+- Date and time deployed: first deploy 2026-12-18, 8:08 PM (Philippine time); redeployed to fix the problems in section 3.5; smoke test passed on 2026-12-19.
 - Deployed by: Rizza Pabelonia
 - Version / commit deployed: branch main, commit 2ec1025 (includes the session-store TLS fix)
 
@@ -144,7 +145,7 @@ Result: PASS on 2026-12-19 (2 command checks and 5 browser checks).
 - No email sending: forgotten passwords are reset by the administrator.
 - One time zone only (Philippine time).
 - First page load after idle can take up to a minute (Render Free).
-- See README.md, "Known limits".
+- See README.md, "Known issues".
 
 ## 10. Evidence (docs/evidence/)
 
@@ -154,3 +155,28 @@ Result: PASS on 2026-12-19 (2 command checks and 5 browser checks).
 - smoke-01-home-padlock.png (home page over HTTPS with padlock)
 - smoke-02-health.png (health answer)
 - smoke-03-booking.png (booking made on the live site)
+- guide-01-register.png, guide-02-book.png, guide-03-availability.png, guide-04-approve.png, guide-05-add-instructor.png (user guide screenshots, invented data)
+- docs/deployment/clean-clone-signed.jpg (clean-clone test record signed by another group)
+
+## 11. Host check (handout step 6)
+
+| Check                                           | Answer                                                     |
+| ----------------------------------------------- | ---------------------------------------------------------- |
+| Free use lasts until Week 18 | Yes. Render Free web services and TiDB Starter have no time limit (only usage limits). Checked on their plan pages on 2026-12-19. |
+| Managed MySQL, or a database the host can reach | Yes, TiDB Cloud Starter (MySQL-compatible)                 |
+| Sign-up works without a card                    | Yes, neither Render Free nor TiDB Starter needed a card    |
+| Sleeps when idle?                               | Yes, after 15 minutes; the first load takes about a minute |
+| Readable logs                                   | Yes, Render Logs                                           |
+| Automatic HTTPS                                 | Yes                                                        |
+
+## 12. DEPLOYMENT 1
+
+```text
+Date 2026-12-18, 8:08 PM   By Rizza Pabelonia
+Commit 2ec1025 (main)
+Target Render / faculty-consultation-booking
+Changes PR #15 (v2), fix/public-assets, fix/session-store-tls, PR #18
+Schema applied with npm run db:init (tables); sessions table made by the app
+Smoke /health 200 · login OK · main task OK · privileged action OK · logout redirect OK
+Rollback Render, Events/Deploys, redeploy the previous good deploy
+```
