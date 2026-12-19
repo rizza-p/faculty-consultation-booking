@@ -20,14 +20,14 @@ Student in an InPrivate window; instructor in a normal window.
 | #   | Check                                                                                                                    | Pass / Fail | Note or evidence                          |
 | --- | ------------------------------------------------------------------------------------------------------------------------ | ----------- | ----------------------------------------- |
 | 1   | Home page loads over HTTPS (padlock) and is styled                                                                       | Pass        | `docs/evidence/smoke-01-home-padlock.png` |
-| 2   | Register with a `@my.cspc.edu.ph` test email works; a gmail address is refused                                           | Pass        |                                           |
+| 2   | Register with a `@my.cspc.edu.ph` test email works; a gmail address is refused                                           | Pass        | `docs/evidence/smoke-02-register.png`     |
 | 3   | Student logs in, books a consultation, sees it in the list as Pending                                                    | Pass        | `docs/evidence/smoke-03-booking.png`      |
-| 4   | Instructor login (`@cspc.edu.ph`) sees the request and approves it; the student then sees Approved                       | Pass        |                                           |
-| 5   | Log out; the Back button does not show private pages; after login again the booking is still there (database keeps data) | Pass        |                                           |
+| 4   | Instructor login (`@cspc.edu.ph`) sees the request and approves it; the student then sees Approved                       | Pass        | `docs/evidence/smoke-04-approve.png`      |
+| 5   | Log out; the Back button does not show private pages; after login again the booking is still there (database keeps data) | Pass        | `docs/evidence/smoke-05-logout.png`       |
 
 ## Extra evidence
 
-- Health answer in the browser: `docs/evidence/smoke-02-health.png`
+- Health answer in the browser: `docs/evidence/smoke-06-health.png`
 
 ## Result
 
