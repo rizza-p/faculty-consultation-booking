@@ -1,40 +1,26 @@
-<%- include("partials/header", { title }) %>
-<section class="login-wrap">
-  <div class="hero">
-    <p class="eyebrow">CAMPUS SERVICES</p>
-    <h1>Make time for meaningful conversations.</h1>
-    <p>Create a student or faculty account to get started with campus consultations.</p>
-    <div class="feature-pills"><span>Student requests</span><span>Faculty schedules</span><span>Clear status tracking</span></div>
-  </div>
-  <form class="panel login-panel" method="post" action="/register">
-    <h2>Create your account</h2>
-    <p class="muted">Choose the role that matches how you will use the service.</p>
+<%- include('partials/header') %>
+<section class="auth-card">
+  <h1>Create a student account</h1>
+  <p class="muted">Only students with a <strong>@my.cspc.edu.ph</strong> email can register here.</p>
+  <%- include('partials/errors') %>
+  <form method="post" action="/register" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label for="fullName">Full name</label>
-    <input id="fullName" type="text" name="fullName" required maxlength="120" autocomplete="name">
-    <label for="role">Account type</label>
-    <select id="role" name="role" required>
-      <option value="student">Student</option>
-      <option value="faculty">Faculty</option>
-    </select>
-    <label for="department">Department</label>
+    <input id="fullName" name="fullName" required minlength="2" maxlength="120" autocomplete="name" value="<%= form.fullName || '' %>">
+    <label for="email">Student email</label>
+    <input id="email" name="email" type="email" required maxlength="120" autocomplete="username" value="<%= form.email || '' %>" placeholder="name@my.cspc.edu.ph">
+    <label for="department">College</label>
     <select id="department" name="department" required>
-      <option value="">Select your department</option>
-      <option value="College of Computer Studies">College of Computer Studies</option>
-      <option value="College of Engineering and Architecture">College of Engineering and Architecture</option>
-      <option value="College of Arts and Science">College of Arts and Science</option>
-      <option value="College of Health Science">College of Health Science</option>
-      <option value="College of Technological and Development Education">College of Technological and Development Education</option>
-      <option value="College of Tourism, Hospitality, and Business Management">College of Tourism, Hospitality, and Business Management</option>
+      <option value="">Choose your college</option>
+      <% departments.forEach(function (d) { %><option value="<%= d %>"<%= form.department === d ? ' selected' : '' %>><%= d %></option><% }) %>
     </select>
-    <label for="email">Email address</label>
-    <input id="email" type="email" name="email" required maxlength="190" autocomplete="email" placeholder="name@my.cspc.edu.ph">
-    <p class="small muted">Use your @my.cspc.edu.ph email.</p>
     <label for="password">Password</label>
-    <input id="password" type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password">
+    <input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="pwhelp">
+    <p id="pwhelp" class="hint">At least 8 characters, with a letter and a number.</p>
     <label for="confirmPassword">Confirm password</label>
-    <input id="confirmPassword" type="password" name="confirmPassword" required minlength="8" maxlength="72" autocomplete="new-password">
-    <button class="primary full" type="submit">Create account</button>
-    <p class="small muted">Already have an account? <a href="/login">Log in</a>.</p>
+    <input id="confirmPassword" name="confirmPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+    <button class="btn btn-primary btn-block" type="submit">Create account</button>
   </form>
+  <p class="center muted">Already registered? <a href="/login">Log in</a></p>
 </section>
-<%- include("partials/footer") %>
+<%- include('partials/footer') %>

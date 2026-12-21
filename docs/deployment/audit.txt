@@ -1,0 +1,149 @@
+DEPLOYMENT AUDIT — Faculty Consultation Booking System (Group 6, ARF)
+Date: 2026-12-16 (updated 2026-12-19)
+Run by: Rizza Pabelonia
+Computer: Windows, PowerShell, Node.js v22.19.0
+
+==================================================
+1. PORTABILITY CHECK
+==================================================
+Search in VS Code (Ctrl+Shift+F):
+- "localhost:3000" -> found only in README.md (setup instructions for readers).
+  In the code, the port comes from process.env.PORT. 3000 is used only if PORT is not set.
+- "C:\\" -> no results (no absolute paths on one computer).
+Result: PASS
+
+==================================================
+2. SECRET SCAN OF THE GIT HISTORY
+==================================================
+Command:
+  git log -p --all | Select-String -Pattern "password|secret" | Select-Object -First 20
+
+Result: no real secret values found. The matches are:
+- code that reads settings from outside (process.env.SESSION_SECRET, process.env.DB_PASSWORD)
+- a development-only fallback text ("development-only-change-this-secret"); the new code
+  refuses to start in production without a real SESSION_SECRET
+- a comment showing the DATABASE_URL format
+- the column name password_hash
+- removed lines from the old seed.js with invented demo passwords for local demo accounts
+  (not real credentials). The new seed script refuses to run when NODE_ENV=production,
+  so these accounts never exist on the live site. The live admin is made with
+  npm run create-admin.
+
+Second scan for my real SESSION_SECRET value (value read from .env, not printed):
+  $s = (Select-String -Path .env -Pattern '^SESSION_SECRET=(.+)$').Matches.Groups[1].Value
+  git log -p --all | Select-String -SimpleMatch $s
+  $s.Length   -> 96 (the scan searched for the full 96-character secret)
+Result: no matches
+
+Database password: my local DB_PASSWORD is empty (XAMPP default), so there is no
+password value to search for. The command returned an error because there was nothing
+to match. This is expected.
+
+Tracked environment files:
+  git ls-files | Select-String "\.env"
+Result: only .env.example and .env.test.example are tracked. .env and .env.test are not.
+
+Re-run on 2026-12-19, after the final README commit (the first scan above was run
+before the final commits of this lab):
+
+2.1 Was a real .env file ever committed?
+  Command:
+    git log --all --name-only --pretty=format: | Select-String "(^|/)\.env(\.test)?$"
+  Result: .env.test appeared only because "git log --all" also searches my local
+  git stash (a private copy of my test settings). It is not in any branch or remote.
+  Checked with:
+    git log --branches --remotes --name-only --pretty=format: | Select-String "(^|/)\.env(\.test)?$"
+  -> no output. The GitHub file search for ".env" shows only .env.example and
+  .env.test.example. The file holds only local test database settings and is
+  listed in .gitignore.
+
+2.2 Other patterns searched in the full history (private key block, tidbcloud.com
+  database host, mysql://user:password@ URLs, SESSION_SECRET with a long value,
+  DB_PASSWORD with a value):
+  Result: no real secrets. The matches were only: a sentence in the deployment
+  record ("Signed up at tidbcloud.com"), format examples (mysql://user:password@host
+  in a code comment and in .env.example), the placeholder DB_PASSWORD=change-me in
+  .env.example, and text of this audit file that names the scan patterns.
+  No private key, no real database host, and no long SESSION_SECRET value.
+
+2.3 Demo passwords in history and in the seed script
+  The search for Student123!, Faculty123!, Admin123! found matches in:
+  (a) the old v1 README and old seed file (lines since removed), and
+  (b) scripts/seed-demo.js in v2 (invented demo accounts for local testing).
+  These are invented development values, not real accounts. seed-demo.js refuses to
+  run when NODE_ENV=production, so these accounts do not exist on the live site.
+  The v2 README contains no passwords. The live admin uses a different email and
+  password that were never written in any file. I tested the seed admin login on
+  the live site and it fails.
+  Result: ACCEPTED RISK (test fixtures, not real secrets)
+
+Result: PASS (with the accepted note in 2.3)
+
+==================================================
+3. PACKAGE AUDIT (production packages)
+==================================================
+Command:
+  npm audit --omit=dev --audit-level=high
+Result:
+  found 0 vulnerabilities
+Result: PASS
+
+Note: before the upgrade, production packages had high-severity warnings (mysql2 and
+tar through bcrypt). Fixed by updating bcrypt to version 6 and forcing one patched
+mysql2 version in package.json ("overrides").
+
+After "npm install" (which also installs the development tools), npm reported
+8 vulnerabilities (5 moderate, 1 high, 2 critical). Because the production audit
+above shows 0, all 8 are in development-only packages (the test tool vitest and the
+packages it uses). They are not installed on the server by "npm ci --omit=dev".
+Decision: accepted for this course; upgrade the test tool after the term, because it is a
+breaking change that needs the tests to be run again.
+
+==================================================
+4. CLEAN INSTALL AND START CHECK
+==================================================
+Command:
+  npm ci --omit=dev
+Result:
+  added 99 packages, and audited 100 packages in 10s
+  found 0 vulnerabilities
+
+Command:
+  npm start
+Result:
+  Server running on http://localhost:3000
+
+Note: the first attempts failed with "connect ECONNREFUSED 127.0.0.1:3306" because
+MySQL (XAMPP) was not running, and then "ETIMEDOUT" while MySQL was recovering and
+because of a leftover setting. I repaired the local MySQL and the check passed.
+These were setup problems on this computer, not code problems.
+
+After this check I ran "npm install" again to bring back the development tools, and
+"npm test" showed:
+  Test Files  3 passed (3)
+  Tests  152 passed (152)
+  Duration  16.21s
+
+==================================================
+5. LIVE DEPLOYMENT CHECK (Render + TiDB Cloud)
+==================================================
+Live URL: https://faculty-consultation-booking.onrender.com
+Build command: npm ci --omit=dev      Start command: npm start
+Node version on the host: 22.x (set with NODE_VERSION=22). The first deploy used
+Node 26 because package.json only says ">=20"; I pinned 22, which we tested.
+Health check: /health returned {"status":"ok"}
+Settings are given to the host only as environment variables. No secret is in the repo.
+
+Problem found during deployment:
+- The server started, but the logs showed "Connections using insecure transport are
+  prohibited" from TiDB. Cause: the session library (express-mysql-session) ignores
+  the "ssl" option, so the session store connected without TLS. Fix: the store now
+  uses the app's own database pool, which already uses TLS (branch fix/session-store-tls).
+  After the fix, the logs showed no error and /health returned ok.
+Result: PASS
+
+==================================================
+SUMMARY
+==================================================
+Portability: PASS    Secret scan: PASS (accepted note 2.3)    Package audit: PASS
+Clean start: PASS    Live deployment: PASS
