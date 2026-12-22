@@ -17,7 +17,7 @@ We thank Group 8 for the work. This critique is about the system, not the people
 ### C7. Register as faculty yourself — Critical (code ref IN-02)
 - **Steps:** registered a new account at `/register`, chose Account Role: Faculty, used an invented Faculty Employee ID, name, department, and institutional email, with no approval step shown.
 - **Result:** the account was created immediately and could log in right away as faculty, with no admin approval needed. The new account had a full faculty dashboard, including Manage Schedule, Appointments, and Configure Office Hours.
-- **Screenshot:** `round2-C7-register-form.png`, `round2-C7-login-success.png`, `round2-C7-faculty-dashboard.png`, `round2-C7-faculty-pages.png`
+- **Screenshot:** `round2-C7-login-success.png`, `round2-C7-faculty-dashboard.png`, `round2-C7-faculty-pages.png`
 - **Violates:** role assignment should be set by an admin, not chosen by the user at sign-up.
 - **Severity:** Critical
 - **Recommendation:** remove the role choice from the registration form. New accounts should always be created as Student; an admin promotes an account to Faculty afterward.
