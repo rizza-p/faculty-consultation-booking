@@ -1,4 +1,4 @@
-# Critique-to-change: our response to Group 8's Round 1 critique (Lab 1.4-B)
+# Critique-to-change: our response to Group 8's Round 1 critique
 
 This table has one row for every item in the critique Group 8 sent about our system
 (`docs/round2/critique-draft.md` in their repo), plus the professor's feedback.
